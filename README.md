@@ -1,6 +1,6 @@
 # Inverse-Volatility Multi-Asset Portfolio: Streamlit app
 
- Application for the **2270 Financial Modeling** group assignment (Moodle group: []).
+ Application for the **2270 Financial Modeling** group assignment (Moodle group:P ).
 
 - **Live app:** [STREAMLIT APP URL]
 - **Notebook:** InverseVol_Notebook.ipynb (submitted on Moodle with the prospectus)
@@ -62,8 +62,7 @@ The data are downloaded once when the app starts and then cached.
 
 ## Run it locally
 
-The easiest way to see the app is the live link above. To run it on your own computer
-(Python 3.11 or newer; we tested with 3.12):
+The easiest way to see the app is the live link above. To run it on your own computer:
 
 ```bash
 git clone [GITHUB REPOSITORY URL]
