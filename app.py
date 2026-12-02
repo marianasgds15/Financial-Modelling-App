@@ -68,6 +68,22 @@ h1, h2, h3, h4 {{letter-spacing: -0.02em; font-weight: 500 !important;}}
 [data-testid="stNumberInput"] button {{background: {TILE};}}
 .iv-dot {{display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 0.4rem;}}
 .iv-tile small {{color: {MUTED};}} .iv-tile p {{font-size: 1.6rem; margin: 0.2rem 0 0;}}
+/* Who is it for: labels, lists and the fit check */
+.iv-label {{font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: {MUTED}; margin: 0;}}
+.iv-head {{font-size: 1.35rem; font-weight: 500; margin: 0.15rem 0 0.4rem; line-height: 1.3;}}
+.iv-list {{list-style: none; padding: 0; margin: 0.4rem 0 0;}}
+.iv-list li {{position: relative; padding: 0.55rem 0 0.55rem 1.3rem; border-bottom: 1px solid #E4E4EA; margin: 0;}}
+.iv-list li:last-child {{border-bottom: none;}}
+.iv-list li::before {{content: ""; position: absolute; left: 0; top: 1.05rem; width: 8px; height: 8px; border-radius: 50%;}}
+.iv-good li::before {{background: {UP};}} .iv-bad li::before {{background: {DOWN};}}
+.iv-verdict {{border-radius: 20px; padding: 1.2rem 1.4rem; margin: 0.6rem 0 0.4rem;}}
+.iv-summary {{margin: 0 0 0.6rem; color: {MUTED};}}
+.iv-yes-bg {{background: rgba(30,158,99,0.10);}} .iv-caution-bg {{background: rgba(224,174,72,0.16);}}
+.iv-no-bg {{background: rgba(217,83,79,0.10);}}
+.iv-check {{display: flex; gap: 0.8rem; align-items: baseline; padding: 0.35rem 0;}}
+.iv-tag {{flex-shrink: 0; width: 7.5rem; text-align: center; font-size: 0.75rem; font-weight: 500; border-radius: 999px;
+    padding: 0.15rem 0.5rem; color: #FFFFFF;}}
+.iv-yes {{background: {UP};}} .iv-caution {{background: #C98A12;}} .iv-no {{background: {DOWN};}}
 </style>""", unsafe_allow_html=True)
 
 
@@ -162,8 +178,6 @@ tickers = [t for t in s.TICKERS if t in tickers]     # keep the notebook's ticke
 res = s.run(prices, rf, tickers, vol_months, cost, start, end, benchmark)
 strat, bench, held, table = res['strategy'], res['bench'], res['held'], res['table']
 
-is_default = (tickers == s.TICKERS and vol_months == s.VOL_MONTHS and cost_bp == DEFAULTS['cost_bp']
-              and benchmark == DEFAULTS['benchmark'] and tuple(years) == DEFAULTS['years'])
 
 returns = pd.DataFrame({'Inverse-vol (net)': strat['net'], 'Benchmark (net)': bench['net']})
 if show_spy:
@@ -203,7 +217,6 @@ ETF_ROLES = {
 base = s.run(prices, rf)
 base_t = base['table'].round(2)
 base_year = (1 + base['strategy']['net']).groupby(base['strategy'].index.year).prod() - 1
-bench_year = (1 + base['bench']['net']).groupby(base['bench'].index.year).prod() - 1
 
 table = table.round(2)       # same rounding as the notebook's table.round(2)
 bname = benchmark.split(' (')[0]
@@ -226,11 +239,6 @@ html(f'''<div class="hero">
 <p class="sub">Net of costs, Jan {years[0]} – Dec {years[1]} · {len(tickers)} ETFs · {vol_months}-month volatility window · {cost_bp} bp costs</p>
 </div>''')
 
-if is_default:
-    st.success('Notebook settings: these numbers are the same as in the notebook and the prospectus.', icon='✅')
-else:
-    st.info('You changed the notebook settings. Press "Reset to notebook settings" in the sidebar to go back.',
-            icon='ℹ️')
 
 tab_overview, tab_client, tab_holdings, tab_risk, tab_perf, tab_method = st.tabs(
     ['Overview', 'Who is it for', 'Holdings', 'Risk', 'Performance', 'Method'])
@@ -276,36 +284,98 @@ with tab_overview:
 
 
 # ---- Who is it for (keep in line with Section 2 of the prospectus) --------------------------
-with tab_client:
-    col1, col2, col3 = st.columns(3)
-    with card(col1, height='stretch'):
-        st.markdown('**👤 Our client**')
-        st.markdown(CLIENT['who'])
-    with card(col2, height='stretch'):
-        st.markdown('**🎯 Objective and horizon**')
-        st.markdown(CLIENT['goal'])
-    with card(col3, height='stretch'):
-        st.markdown('**🛡️ Attitude to risk**')
-        st.markdown(CLIENT['risk'])
+def bt(row, col='Inverse-vol (net)'):
+    """A number from the notebook-settings backtest (2006–2025, vs 60/40)."""
+    return base_t.loc[row, col]
 
-    with card():
-        st.markdown(
-            f'**What the backtest shows for this client (2006–2025, net of costs).** The portfolio was less '
-            f'volatile than the classic 60/40 portfolio ({base_t.loc["Volatility (% p.a.)", "Inverse-vol (net)"]:.2f}% '
-            f'vs {base_t.loc["Volatility (% p.a.)", "Benchmark (net)"]:.2f}% a year), and its worst fall from a peak '
-            f'was {base_t.loc["Max drawdown (%)", "Inverse-vol (net)"]:.2f}% instead of '
-            f'{base_t.loc["Max drawdown (%)", "Benchmark (net)"]:.2f}%. In 2008 it lost {-base_year[2008] * 100:.1f}%, '
-            f'against {-bench_year[2008] * 100:.1f}% for the 60/40. The price of that protection was a lower '
-            f'average return: {base_t.loc["Avg. return (% p.a.)", "Inverse-vol (net)"]:.2f}% a year vs '
-            f'{base_t.loc["Avg. return (% p.a.)", "Benchmark (net)"]:.2f}%.')
+
+worst_year = base_year.idxmin()
+FIT_TAGS = {'yes': ('Matches', 'iv-yes'), 'caution': ('Caution', 'iv-caution'), 'no': ('Does not match', 'iv-no')}
+VERDICTS = {'yes': ('Good fit', 'The portfolio matches your answers.'),
+            'caution': ('Possible fit, with caveats', 'Check the points marked "Caution" before investing.'),
+            'no': ('Not a good fit', 'At least one of your answers does not match what the portfolio is designed for.')}
+
+with tab_client:
+    st.markdown('#### Who this portfolio is for')
+    st.caption('Designed for cautious investors with a horizon of five years or more who want steady growth '
+               'with smaller losses than a stock portfolio.')
+
+    profile = [('Client', 'Cautious long-term savers', CLIENT['who']),
+               ('Objective and horizon', 'Steady growth over 5+ years', CLIENT['goal']),
+               ('Attitude to risk', 'Low to moderate', CLIENT['risk'].removeprefix('**Low to moderate.** '))]
+    for col, (heading, headline, text) in zip(st.columns(3), profile):
+        with card(col, height='stretch'):
+            html(f'<div class="iv-label">{heading}</div><div class="iv-head">{headline}</div>')
+            st.markdown(text)
 
     fit_col, not_col = st.columns(2)
     with card(fit_col, height='stretch'):
-        st.markdown('**✅ Suitable if you...**')
-        st.markdown('\n'.join(f'- {x}' for x in CLIENT['fits']))
+        html('<div class="iv-label">Suitable for investors who</div>'
+             '<ul class="iv-list iv-good">' + ''.join(f'<li>{x}</li>' for x in CLIENT['fits']) + '</ul>')
     with card(not_col, height='stretch'):
-        st.markdown('**❌ Not suitable for...**')
-        st.markdown('\n'.join(f'- {x}' for x in CLIENT['not_for']))
+        html('<div class="iv-label">Not suitable for</div>'
+             '<ul class="iv-list iv-bad">' + ''.join(f'<li>{x}</li>' for x in CLIENT['not_for']) + '</ul>')
+
+    # ---- Personal fit check: compares the user's answers with the client profile above ------
+    with card():
+        st.markdown('#### Is this portfolio a good fit for you?')
+        st.caption('Answer four questions to compare your situation with the client profile above.')
+        q1, q2 = st.columns(2)
+        horizon = q1.segmented_control('When might you need this money?',
+                                       ['Within 2 years', 'In 2–5 years', 'In 5+ years'], key='fit_horizon')
+        goal = q2.segmented_control('What is your main goal?',
+                                    ['Highest growth', 'Steady growth', 'Never lose money'],
+                                    key='fit_goal')
+        q3, q4 = st.columns(2)
+        max_loss = q3.segmented_control('Largest fall in value you could live with',
+                                        ['Up to 10%', 'Up to 20%', 'Up to 30%', 'More than 30%'], key='fit_loss')
+        reaction = q4.segmented_control('If your investment fell 15% in a year, you would...',
+                                        ['Sell', 'Wait', 'Buy more'], key='fit_reaction')
+
+        max_dd = bt('Max drawdown (%)')
+        checks = []
+        if horizon:
+            checks.append({'Within 2 years': ('no', f'The portfolio can lose money over short periods: it fell '
+                                                    f'{-base_year[worst_year]:.1%} in {worst_year}. Money needed soon is '
+                                                    'better kept in deposits or short-term bonds.'),
+                           'In 2–5 years': ('caution', f'The portfolio is designed for 5+ years. A bad year such as '
+                                                       f'{worst_year} ({base_year[worst_year]:+.1%}) may not be '
+                                                       'recovered by the time you need the money.'),
+                           'In 5+ years': ('yes', 'Your horizon matches the 5+ years the portfolio is designed for.')}[horizon])
+        if goal:
+            checks.append({'Highest growth': ('no', f'The portfolio gives up return for stability: {bt("Avg. return (% p.a.)"):.2f}% '
+                                                    f'a year against {bt("Avg. return (% p.a.)", "Benchmark (net)"):.2f}% '
+                                                    'for the 60/40. An all-stock portfolio suits this goal better.'),
+                           'Steady growth': ('yes', 'Steady growth with smaller losses is exactly what the portfolio aims for.'),
+                           'Never lose money': ('no', f'No investment portfolio can promise this: its largest fall was '
+                                                      f'{max_dd:.2f}%. Deposits or government savings products suit this goal.')}[goal])
+        if max_loss:
+            limit = {'Up to 10%': 10, 'Up to 20%': 20, 'Up to 30%': 30, 'More than 30%': 100}[max_loss]
+            if limit < max_dd:
+                checks.append(('no', f'The portfolio\'s largest fall ({max_dd:.2f}%) is bigger than you could accept.'))
+            elif limit - max_dd < 2:
+                checks.append(('caution', f'The portfolio\'s largest fall ({max_dd:.2f}%) is close to your limit, and a '
+                                          'future fall could be larger.'))
+            else:
+                checks.append(('yes', f'The portfolio\'s largest fall ({max_dd:.2f}%) is within what you could accept.'))
+        if reaction:
+            checks.append({'Sell': ('no', 'Selling after a fall locks in the loss. The strategy works only if you can '
+                                          'stay invested through bad years.'),
+                           'Wait': ('yes', 'Staying invested through a fall is what the strategy needs.'),
+                           'Buy more': ('yes', 'You are comfortable with falls, so the portfolio\'s ups and downs '
+                                               'should not worry you.')}[reaction])
+
+        if len(checks) < 4:
+            st.info(f'Answer all four questions to see your result ({len(checks)} of 4 answered).')
+        else:
+            levels = [level for level, _ in checks]
+            verdict = 'no' if 'no' in levels else 'caution' if 'caution' in levels else 'yes'
+            title, summary = VERDICTS[verdict]
+            html(f'<div class="iv-verdict iv-{verdict}-bg"><div class="iv-head">{title}</div><div class="iv-summary">{summary}</div>' + ''.join(
+                f'<div class="iv-check"><span class="iv-tag {FIT_TAGS[level][1]}">{FIT_TAGS[level][0]}</span>'
+                f'<span>{reason}</span></div>' for level, reason in checks) + '</div>')
+        st.caption('A simple self-check for educational purposes, based on the 2006–2025 backtest. '
+                   'It is not investment advice.')
 
 
 # ---- Holdings: what the portfolio holds and its weights -------------------------------------
@@ -318,7 +388,7 @@ with tab_holdings:
         html('<div class="iv-bars">' + ''.join(
             f'<div class="iv-bar"><div class="iv-pct">{w:.0%}</div>'
             f'<div class="iv-fill" style="height:{w / top * 80:.0f}%"></div><div class="iv-tick">{tk}</div></div>'
-            for tk, w in latest.items()) + '</div>')
+            for tk, w in latest.sort_values(ascending=False).items()) + '</div>')
     with card(right, height='stretch'):
         st.markdown('#### Weights over time')
         fig = go.Figure()
@@ -350,15 +420,12 @@ with tab_holdings:
         st.dataframe(pd.DataFrame({'Asset class': {k: v[0] for k, v in ETF_ROLES.items()},
                                    'Role for the client': {k: v[1] for k, v in ETF_ROLES.items()},
                                    'Average weight 2006–2025': avg_w.map('{:.0f}%'.format)}), width='stretch')
-        st.markdown(
-            '**How the money is split.** At the end of each month every ETF gets a weight **in proportion '
-            'to 1 / volatility**, so calmer assets (bonds, gold) get more money and the riskier ones less. '
-            'Volatility is measured on the last 12 months of daily prices, so each decision only uses '
-            'information available at the time. The portfolio is **rebalanced every month**, is long-only '
-            'and uses no borrowing.')
-        st.markdown('**Weights in your current settings (%)**')
-        st.dataframe(pd.DataFrame({'Average': held.mean() * 100, 'Min': held.min() * 100,
-                                   'Max': held.max() * 100}).style.format('{:.1f}'), width='stretch')
+        with st.expander('How the money is split'):
+            st.markdown(
+                'At the end of each month every ETF gets a weight **in proportion to 1 / volatility**, so '
+                'calmer assets (bonds, gold) get more money and the riskier ones less. Volatility is measured '
+                'on the last 12 months of daily prices, so each decision only uses information available at '
+                'the time. The portfolio is **rebalanced every month**, is long-only and uses no borrowing.')
 
 
 # ---- Risk: drawdowns and calendar years -----------------------------------------------------
