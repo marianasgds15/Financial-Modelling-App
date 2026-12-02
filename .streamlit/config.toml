@@ -1,0 +1,20 @@
+# Look of the app: white background, light grey rounded cards, teal/violet accents.
+# Change the colours here (and the matching constants at the top of app.py) to restyle the app.
+[theme]
+base = "light"
+primaryColor = "#2FB594"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F3F6"
+textColor = "#15151A"
+font = "Outfit:https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap, sans-serif"
+baseRadius = "16px"
+buttonRadius = "999px"
+borderColor = "#E4E4EA"
+showWidgetBorder = false
+greenColor = "#1E9E63"
+redColor = "#D9534F"
+metricValueFontWeight = 500
+
+[theme.sidebar]
+backgroundColor = "#F7F7F9"
+secondaryBackgroundColor = "#EBEBF0"

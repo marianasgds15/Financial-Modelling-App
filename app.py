@@ -4,6 +4,8 @@ Run locally:  streamlit run app.py
 All calculations live in strategy.py and are copied from the group notebook.
 """
 
+import itertools
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -12,7 +14,97 @@ import strategy as s
 
 st.set_page_config(page_title='Inverse-Volatility Portfolio', page_icon='📈', layout='wide')
 
-BLUE, ORANGE, GREY = '#1f77b4', '#ff7f0e', '#7f7f7f'
+# Colours (keep in line with .streamlit/config.toml)
+MINT, VIOLET, GREY, MUTED = '#2FB594', '#7B6FE0', '#9A9AA6', '#6B6B78'
+UP, DOWN, CARD, TILE = '#1E9E63', '#D9534F', '#F3F3F6', '#FFFFFF'
+ETF_COLORS = {'SPY': MINT, 'EFA': VIOLET, 'IEF': '#5B9BE6', 'GLD': '#E0AE48', 'VNQ': '#E27FB8'}
+LINES = [(MINT, 'solid'), (VIOLET, 'solid'), (GREY, 'dot')]   # strategy, benchmark, 100% SPY
+
+st.markdown(f"""<style>
+.block-container {{padding-top: 2.2rem; max-width: 1150px;}}
+h1, h2, h3, h4 {{letter-spacing: -0.02em; font-weight: 500 !important;}}
+[data-testid="stCaptionContainer"] p {{color: {MUTED};}}
+/* Tabs: light grey track, selected tab is a black pill */
+.stTabs [role="tablist"] {{gap: 0.25rem; background: {CARD}; padding: 0.3rem; border-radius: 999px; border: none;
+    width: fit-content; max-width: 100%; overflow-x: auto; margin-bottom: 0.6rem; box-shadow: none;}}
+.stTabs [role="tablist"]::after, .stTabs [role="tablist"]::before,
+.stTabs [role="tablist"] > :not([role="tab"]) {{display: none;}}   /* the default underline */
+[data-testid="stTab"] {{border-radius: 999px; padding: 0.5rem 1.2rem; height: auto; border: none !important;}}
+[data-testid="stTab"]::after, [data-testid="stTab"]::before {{display: none !important;}}
+[data-testid="stTab"] > div:last-child:empty {{display: none;}}
+[data-testid="stTab"] p {{color: {MUTED};}}
+[data-testid="stTab"][aria-selected="true"] {{background: #15151A;}}
+[data-testid="stTab"][aria-selected="true"] p {{color: #FFFFFF; font-weight: 500;}}
+/* Cards: filled light grey, no outline (containers made with card()) */
+[class*="st-key-card-"] {{background: {CARD}; border: none !important; border-radius: 22px; padding: 1.3rem 1.4rem;}}
+[data-testid="stMetric"] {{background: {CARD}; border-radius: 20px; padding: 1.1rem 1.3rem;}}
+[data-testid="stMetricLabel"] p {{color: {MUTED};}}
+/* Hero card with violet-to-mint gradient */
+.hero {{background: linear-gradient(120deg, #6E62C9 0%, #8C86C8 35%, #8FC7BE 75%, #A6E3D3 100%);
+    border-radius: 28px; padding: 1.7rem 2rem 1.2rem; margin: 0.4rem 0 1.2rem; position: relative; overflow: hidden;}}
+.hero .label {{color: rgba(255,255,255,0.85); font-size: 1.15rem; margin: 0;}}
+.hero .big {{font-size: 3.2rem; font-weight: 600; margin: 0.1rem 0 0.3rem; color: #FFFFFF; letter-spacing: -0.03em;}}
+.hero .chip {{display: inline-block; background: rgba(255,255,255,0.22); color: #FFFFFF; border-radius: 999px;
+    padding: 0.2rem 0.8rem; font-size: 0.85rem; margin-right: 0.4rem;}}
+.hero svg {{display: block; width: 100%; height: 70px; margin-top: 0.6rem;}}
+.hero .sub {{color: rgba(255,255,255,0.8); font-size: 0.85rem; margin: 0.4rem 0 0;}}
+/* Lists, allocation bars and tiles (prefixed iv- so they don't clash with Streamlit's own classes) */
+.iv-row {{display: flex; align-items: center; gap: 0.9rem; padding: 0.55rem 0;}}
+.iv-icon {{width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 600; color: #FFFFFF; flex-shrink: 0;}}
+.iv-name {{flex: 1; line-height: 1.25;}}
+.iv-name small {{color: {MUTED};}}
+.iv-up {{color: {UP};}} .iv-down {{color: {DOWN};}}
+.iv-bars {{display: flex; align-items: flex-end; gap: 0.9rem; height: 240px; padding-top: 0.5rem;}}
+.iv-bar {{flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%;}}
+.iv-fill {{width: 100%; border-radius: 14px; background: linear-gradient(180deg, {MINT} 0%, {VIOLET} 100%);}}
+.iv-pct {{margin-bottom: 0.4rem;}} .iv-tick {{margin-top: 0.5rem; color: {MUTED};}}
+.iv-tiles {{display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem;}}
+.iv-tile {{background: {TILE}; border-radius: 18px; padding: 1rem 1.2rem;}}
+.iv-total {{font-size: 2.6rem; font-weight: 600; letter-spacing: -0.03em; margin: 0.2rem 0 0.6rem;}}
+.iv-split {{display: flex; gap: 4px; height: 18px; margin-bottom: 1rem;}}
+.iv-split div {{border-radius: 999px;}}
+[data-testid="stNumberInput"] [data-baseweb="input"], [data-testid="stNumberInput"] input,
+[data-testid="stNumberInput"] button {{background: {TILE};}}
+.iv-dot {{display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 0.4rem;}}
+.iv-tile small {{color: {MUTED};}} .iv-tile p {{font-size: 1.6rem; margin: 0.2rem 0 0;}}
+</style>""", unsafe_allow_html=True)
+
+
+def style(fig, height=380, **layout):
+    """Same chart look everywhere: transparent background, faint grid, legend below."""
+    fig.update_layout(template='plotly_white', paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                      font=dict(color=MUTED, family='Outfit, sans-serif'), height=height,
+                      margin=dict(l=10, r=10, t=10, b=10), legend=dict(orientation='h', y=-0.15),
+                      hoverlabel=dict(bgcolor='#FFFFFF'), **layout)
+    fig.update_xaxes(showgrid=False)
+    fig.update_yaxes(gridcolor='#E9E9EE', zeroline=False)
+    return fig
+
+
+_cards = itertools.count()
+
+
+def card(parent=st, **kwargs):
+    """A filled, rounded card (styled through its key in the CSS above)."""
+    return parent.container(border=True, key=f'card-{next(_cards)}', **kwargs)
+
+
+def html(markup):
+    """Show custom HTML (cards, lists, bars) styled by the CSS above."""
+    st.markdown(markup, unsafe_allow_html=True)
+
+
+def sparkline(series, width=600, height=70):
+    """Small white line of a series, drawn as SVG for the hero card."""
+    v = series.to_numpy()
+    lo, hi = v.min(), v.max()
+    pts = ' '.join(f'{i / (len(v) - 1) * width:.1f},{height - 4 - (y - lo) / (hi - lo or 1) * (height - 8):.1f}'
+                   for i, y in enumerate(v))
+    return (f'<svg viewBox="0 0 {width} {height}" preserveAspectRatio="none"><polyline points="{pts}" '
+            f'fill="none" stroke="white" stroke-opacity="0.9" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>')
+
+
 DEFAULTS = {'tickers': s.TICKERS, 'vol_months': s.VOL_MONTHS, 'cost_bp': int(s.COST * 10000),
             'benchmark': '60/40 (60% SPY, 40% IEF)', 'years': (2006, 2025), 'show_spy': True}
 
@@ -113,161 +205,217 @@ base_t = base['table'].round(2)
 base_year = (1 + base['strategy']['net']).groupby(base['strategy'].index.year).prod() - 1
 bench_year = (1 + base['bench']['net']).groupby(base['bench'].index.year).prod() - 1
 
-
-# ---- Header ---------------------------------------------------------------------------------
-st.title('Inverse-Volatility Multi-Asset Portfolio')
-st.markdown('##### A diversified ETF portfolio for cautious, long-term investors who want steady growth '
-            'with smaller losses in market crashes.')
-
-st.subheader('Who is this portfolio for?')
-col1, col2, col3 = st.columns(3)
-with col1.container(border=True):
-    st.markdown('**👤 Our client**')
-    st.markdown(CLIENT['who'])
-with col2.container(border=True):
-    st.markdown('**🎯 Objective and horizon**')
-    st.markdown(CLIENT['goal'])
-with col3.container(border=True):
-    st.markdown('**🛡️ Attitude to risk**')
-    st.markdown(CLIENT['risk'])
-
-st.markdown(
-    f'**What the backtest shows for this client (2006–2025, net of costs).** The portfolio was less '
-    f'volatile than the classic 60/40 portfolio ({base_t.loc["Volatility (% p.a.)", "Inverse-vol (net)"]:.2f}% '
-    f'vs {base_t.loc["Volatility (% p.a.)", "Benchmark (net)"]:.2f}% a year), and its worst fall from a peak '
-    f'was {base_t.loc["Max drawdown (%)", "Inverse-vol (net)"]:.2f}% instead of '
-    f'{base_t.loc["Max drawdown (%)", "Benchmark (net)"]:.2f}%. In 2008 it lost {-base_year[2008] * 100:.1f}%, '
-    f'against {-bench_year[2008] * 100:.1f}% for the 60/40. The price of that protection was a lower '
-    f'average return: {base_t.loc["Avg. return (% p.a.)", "Inverse-vol (net)"]:.2f}% a year vs '
-    f'{base_t.loc["Avg. return (% p.a.)", "Benchmark (net)"]:.2f}%.')
-
-with st.expander('What the portfolio holds and how it is managed', expanded=True):
-    st.markdown('**Five ETFs, each with a role**')
-    avg_w = base['held'].mean() * 100
-    st.table(pd.DataFrame({'Asset class': {k: v[0] for k, v in ETF_ROLES.items()},
-                           'Role for the client': {k: v[1] for k, v in ETF_ROLES.items()},
-                           'Average weight 2006–2025': avg_w.map('{:.0f}%'.format)}))
-    st.markdown('**How the money is split**')
-    st.markdown(
-        'At the end of each month every ETF gets a weight **in proportion to 1 / volatility**, '
-        'so calmer assets (bonds, gold) get more money and the riskier ones less. Volatility is '
-        'measured on the last 12 months of daily prices, so each decision only uses information '
-        'available at the time. The portfolio is **rebalanced every month**, is long-only and '
-        'uses no borrowing.')
-
-fit_col, not_col = st.columns(2)
-with fit_col:
-    st.markdown('**✅ Suitable if you...**')
-    st.markdown('\n'.join(f'- {x}' for x in CLIENT['fits']))
-with not_col:
-    st.markdown('**❌ Not suitable for...**')
-    st.markdown('\n'.join(f'- {x}' for x in CLIENT['not_for']))
-
-st.divider()
-st.subheader('Explore the backtest')
-st.markdown('Change the assumptions in the sidebar to see how the performance and the benchmark '
-            'comparison change.')
-if is_default:
-    st.success('Notebook settings: these numbers are the same as in the notebook and the prospectus.', icon='✅')
-else:
-    st.info('You changed the notebook settings. Press "Reset to notebook settings" to go back.', icon='ℹ️')
-
 table = table.round(2)       # same rounding as the notebook's table.round(2)
 bname = benchmark.split(' (')[0]
 t, b = table['Inverse-vol (net)'], table['Benchmark (net)']
-c1, c2, c3, c4 = st.columns(4)
-c1.metric('Value of $1 (net)', f'${growth.iloc[-1, 0]:.2f}',
-          f'{growth.iloc[-1, 0] - growth.iloc[-1, 1]:+.2f} vs {bname}')
-c2.metric('Avg. return (% p.a.)', f'{t["Avg. return (% p.a.)"]:.2f}%',
-          f'{t["Avg. return (% p.a.)"] - b["Avg. return (% p.a.)"]:+.2f} pp vs {bname}')
-c3.metric('Volatility (% p.a.)', f'{t["Volatility (% p.a.)"]:.2f}%',
-          f'{t["Volatility (% p.a.)"] - b["Volatility (% p.a.)"]:+.2f} pp vs {bname}', delta_color='inverse')
-c4.metric('Sharpe ratio', f'{t["Sharpe ratio"]:.2f}',
-          f'{t["Sharpe ratio"] - b["Sharpe ratio"]:+.2f} vs {bname}')
-
-
-# ---- Cumulative performance -----------------------------------------------------------------
-st.subheader('Growth of $1 (net of transaction costs)')
-log_scale = st.toggle('Log scale', value=False)
-fig = go.Figure()
 x = growth.index.to_timestamp(how='end')
-for col, color, dash in zip(growth.columns, [BLUE, ORANGE, GREY], ['solid', 'solid', 'dash']):
-    name = col.replace('Benchmark', benchmark.split(' (')[0])
-    fig.add_trace(go.Scatter(x=x, y=growth[col], name=name, line=dict(color=color, dash=dash),
-                             hovertemplate='%{x|%b %Y}: $%{y:.2f}'))
-fig.update_layout(height=420, margin=dict(l=10, r=10, t=10, b=10), yaxis_title='Value of $1',
-                  yaxis_type='log' if log_scale else 'linear', hovermode='x unified',
-                  legend=dict(orientation='h', y=-0.12))
-st.plotly_chart(fig, width='stretch')
+label = lambda col: col.replace('Benchmark', bname)
 
 
-# ---- Performance table ----------------------------------------------------------------------
-st.subheader('Performance measures')
-shown = table.rename(columns={'Benchmark (net)': f'{benchmark.split(" (")[0]} (net)'})
-st.dataframe(shown.style.format('{:.2f}', na_rep='–'), width='stretch')
-st.caption('Monthly simple returns; means ×12 and volatilities ×√12. Risk-free rate = last month\'s '
-           '3-month T-bill rate (FRED TB3MS). Alpha, beta and the information ratio are measured '
-           'against the selected benchmark (gross vs gross benchmark for the gross column). '
-           '**Beta is monthly and not annualised.**')
+# ---- Header ---------------------------------------------------------------------------------
+st.title('Inverse-Volatility Portfolio')
+st.caption('A diversified ETF portfolio for cautious, long-term investors who want steady growth '
+           'with smaller losses in market crashes.')
 
-ir, alpha, beta = t['Information ratio'], t['Alpha (% p.a.)'], t['Beta (monthly)']
-st.markdown(
-    f'**Reading the results.** Over {years[0]}–{years[1]} the strategy earned '
-    f'{t["Avg. return (% p.a.)"]:.2f}% a year with {t["Volatility (% p.a.)"]:.2f}% volatility, against '
-    f'{b["Avg. return (% p.a.)"]:.2f}% and {b["Volatility (% p.a.)"]:.2f}% for the benchmark. '
-    f'A beta of {beta:.2f} means it moved about {beta:.0%} as much as the benchmark each month; '
-    f'the alpha of {alpha:+.2f}% a year is the return left after adjusting for that exposure. '
-    f'The information ratio of {ir:+.2f} shows whether it beat the benchmark consistently '
-    f'({"it did, on average" if ir > 0 else "it did not, on average"}). Its worst fall from a peak was '
-    f'{t["Max drawdown (%)"]:.2f}% versus {b["Max drawdown (%)"]:.2f}% for the benchmark.')
+value, gap = growth.iloc[-1, 0], growth.iloc[-1, 0] - growth.iloc[-1, 1]
+html(f'''<div class="hero">
+<p class="label">Value of $1 invested in Jan {years[0]}</p>
+<p class="big">${value:.2f}</p>
+<span class="chip">{t["Avg. return (% p.a.)"]:+.2f}% a year</span><span class="chip">{gap:+.2f} vs {bname}</span>
+{sparkline(growth.iloc[:, 0])}
+<p class="sub">Net of costs, Jan {years[0]} – Dec {years[1]} · {len(tickers)} ETFs · {vol_months}-month volatility window · {cost_bp} bp costs</p>
+</div>''')
+
+if is_default:
+    st.success('Notebook settings: these numbers are the same as in the notebook and the prospectus.', icon='✅')
+else:
+    st.info('You changed the notebook settings. Press "Reset to notebook settings" in the sidebar to go back.',
+            icon='ℹ️')
+
+tab_overview, tab_client, tab_holdings, tab_risk, tab_perf, tab_method = st.tabs(
+    ['Overview', 'Who is it for', 'Holdings', 'Risk', 'Performance', 'Method'])
 
 
-# ---- Weights, drawdowns, calendar years, costs ----------------------------------------------
-tab1, tab2, tab3, tab4 = st.tabs(['Weights', 'Drawdowns', 'Calendar years', 'Turnover and costs'])
+# ---- Overview: key numbers and growth of $1 -------------------------------------------------
+with tab_overview:
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric('Avg. return (% p.a.)', f'{t["Avg. return (% p.a.)"]:.2f}%',
+              f'{t["Avg. return (% p.a.)"] - b["Avg. return (% p.a.)"]:+.2f} pp vs {bname}')
+    c2.metric('Volatility (% p.a.)', f'{t["Volatility (% p.a.)"]:.2f}%',
+              f'{t["Volatility (% p.a.)"] - b["Volatility (% p.a.)"]:+.2f} pp vs {bname}', delta_color='inverse')
+    c3.metric('Sharpe ratio', f'{t["Sharpe ratio"]:.2f}',
+              f'{t["Sharpe ratio"] - b["Sharpe ratio"]:+.2f} vs {bname}')
+    c4.metric('Max drawdown', f'{t["Max drawdown (%)"]:.2f}%',
+              f'{t["Max drawdown (%)"] - b["Max drawdown (%)"]:+.2f} pp vs {bname}', delta_color='inverse')
 
-with tab1:
-    fig = go.Figure()
-    for ticker in held.columns:
-        fig.add_trace(go.Scatter(x=held.index.to_timestamp(), y=held[ticker] * 100, name=ticker,
-                                 stackgroup='w', hovertemplate='%{x|%b %Y}: %{y:.1f}%'))
-    fig.update_layout(height=360, margin=dict(l=10, r=10, t=10, b=10), yaxis_title='Weight (%)',
-                      yaxis_range=[0, 100], legend=dict(orientation='h', y=-0.12))
-    st.plotly_chart(fig, width='stretch')
-    st.dataframe(pd.DataFrame({'Average (%)': held.mean() * 100, 'Min (%)': held.min() * 100,
-                               'Max (%)': held.max() * 100}).style.format('{:.1f}'),
-                 width='stretch')
+    with card():
+        head_col, toggle_col = st.columns([4, 1])
+        head_col.markdown('#### Growth of $1 (net of transaction costs)')
+        log_scale = toggle_col.toggle('Log scale', value=False)
+        fig = go.Figure()
+        for i, (col, (color, dash)) in enumerate(zip(growth.columns, LINES)):
+            area = dict(fill='tozeroy', fillgradient=dict(
+                type='vertical', colorscale=[[0, 'rgba(47,181,148,0)'], [1, 'rgba(123,111,224,0.25)']])) if i == 0 else {}
+            fig.add_trace(go.Scatter(x=x, y=growth[col], name=label(col), line=dict(color=color, dash=dash, width=2.5),
+                                     hovertemplate='%{x|%b %Y}: $%{y:.2f}', **area))
+        style(fig, 420, yaxis_title='Value of $1', yaxis_type='log' if log_scale else 'linear',
+              hovermode='x unified')
+        st.plotly_chart(fig, width='stretch')
 
-with tab2:
-    dd = (growth / growth.cummax() - 1) * 100
-    fig = go.Figure()
-    for col, color, dash in zip(dd.columns, [BLUE, ORANGE, GREY], ['solid', 'solid', 'dash']):
-        fig.add_trace(go.Scatter(x=x, y=dd[col], name=col.replace('Benchmark', benchmark.split(' (')[0]),
-                                 line=dict(color=color, dash=dash), hovertemplate='%{x|%b %Y}: %{y:.1f}%'))
-    fig.update_layout(height=360, margin=dict(l=10, r=10, t=10, b=10), yaxis_title='Loss from previous peak (%)',
-                      hovermode='x unified', legend=dict(orientation='h', y=-0.12))
-    st.plotly_chart(fig, width='stretch')
+    with card():
+        monthly_rets = s.make_returns(prices)[1]
+        last_year = (1 + monthly_rets.loc[str(years[1]), tickers]).prod() - 1
+        weights_now = held.iloc[-1]
+        st.markdown(f'#### Holdings in {years[1]}')
+        html(''.join(
+            f'<div class="iv-row"><div class="iv-icon" style="background:{ETF_COLORS[tk]}">{tk}</div>'
+            f'<div class="iv-name">{s.ASSET_NAMES[tk]}<br><small>{tk} · {weights_now[tk]:.0%} of portfolio</small></div>'
+            f'<div class="{"iv-up" if last_year[tk] >= 0 else "iv-down"}">{last_year[tk]:+.1%}</div></div>'
+            for tk in tickers))
+        st.caption(f'Total return of each ETF in {years[1]} (dividends included).')
 
-with tab3:
-    yearly = (1 + returns).groupby(returns.index.year).prod() - 1
-    st.dataframe((yearly * 100).rename(columns={'Benchmark (net)': f'{bname} (net)'}).style.format('{:.1f}'), width='stretch')
-    st.caption('Calendar-year returns (%), net of costs.')
 
-with tab4:
-    rows = {}
-    for name, r in [('Inverse-vol', strat), (bname, bench)]:
-        rows[name] = {'Turnover (% p.a.)': 12 * r['turnover'].mean() * 100,
-                      'Avg. gross return (% p.a.)': 12 * r['gross'].mean() * 100,
-                      'Avg. net return (% p.a.)': 12 * r['net'].mean() * 100}
-    costs = pd.DataFrame(rows)
-    costs.loc['Cost drag (% p.a.)'] = costs.loc['Avg. gross return (% p.a.)'] - costs.loc['Avg. net return (% p.a.)']
-    st.dataframe(costs.style.format('{:.2f}'), width='stretch')
-    st.caption('Turnover = share of the portfolio bought plus sold in a year. Net return = gross return '
-               '− cost × turnover. The first purchase is not charged.')
+# ---- Who is it for (keep in line with Section 2 of the prospectus) --------------------------
+with tab_client:
+    col1, col2, col3 = st.columns(3)
+    with card(col1, height='stretch'):
+        st.markdown('**👤 Our client**')
+        st.markdown(CLIENT['who'])
+    with card(col2, height='stretch'):
+        st.markdown('**🎯 Objective and horizon**')
+        st.markdown(CLIENT['goal'])
+    with card(col3, height='stretch'):
+        st.markdown('**🛡️ Attitude to risk**')
+        st.markdown(CLIENT['risk'])
+
+    with card():
+        st.markdown(
+            f'**What the backtest shows for this client (2006–2025, net of costs).** The portfolio was less '
+            f'volatile than the classic 60/40 portfolio ({base_t.loc["Volatility (% p.a.)", "Inverse-vol (net)"]:.2f}% '
+            f'vs {base_t.loc["Volatility (% p.a.)", "Benchmark (net)"]:.2f}% a year), and its worst fall from a peak '
+            f'was {base_t.loc["Max drawdown (%)", "Inverse-vol (net)"]:.2f}% instead of '
+            f'{base_t.loc["Max drawdown (%)", "Benchmark (net)"]:.2f}%. In 2008 it lost {-base_year[2008] * 100:.1f}%, '
+            f'against {-bench_year[2008] * 100:.1f}% for the 60/40. The price of that protection was a lower '
+            f'average return: {base_t.loc["Avg. return (% p.a.)", "Inverse-vol (net)"]:.2f}% a year vs '
+            f'{base_t.loc["Avg. return (% p.a.)", "Benchmark (net)"]:.2f}%.')
+
+    fit_col, not_col = st.columns(2)
+    with card(fit_col, height='stretch'):
+        st.markdown('**✅ Suitable if you...**')
+        st.markdown('\n'.join(f'- {x}' for x in CLIENT['fits']))
+    with card(not_col, height='stretch'):
+        st.markdown('**❌ Not suitable for...**')
+        st.markdown('\n'.join(f'- {x}' for x in CLIENT['not_for']))
+
+
+# ---- Holdings: what the portfolio holds and its weights -------------------------------------
+with tab_holdings:
+    latest = held.iloc[-1]
+    left, right = st.columns([2, 3])
+    with card(left, height='stretch'):
+        st.markdown(f'#### Portfolio allocation · {held.index[-1].strftime("%b %Y")}')
+        top = latest.max()
+        html('<div class="iv-bars">' + ''.join(
+            f'<div class="iv-bar"><div class="iv-pct">{w:.0%}</div>'
+            f'<div class="iv-fill" style="height:{w / top * 80:.0f}%"></div><div class="iv-tick">{tk}</div></div>'
+            for tk, w in latest.items()) + '</div>')
+    with card(right, height='stretch'):
+        st.markdown('#### Weights over time')
+        fig = go.Figure()
+        for ticker in held.columns:
+            fig.add_trace(go.Scatter(x=held.index.to_timestamp(), y=held[ticker] * 100, name=ticker,
+                                     stackgroup='w', line=dict(width=0.5, color=ETF_COLORS[ticker]),
+                                     hovertemplate='%{x|%b %Y}: %{y:.1f}%'))
+        style(fig, 300, yaxis_title='Weight (%)', yaxis_range=[0, 100])
+        st.plotly_chart(fig, width='stretch')
+
+    with card():
+        head_col, amount_col = st.columns([3, 2], vertical_alignment='bottom')
+        head_col.markdown('#### Allocation breakdown')
+        head_col.caption(f'How your money would be split with the portfolio\'s weights for '
+                         f'{held.index[-1].strftime("%b %Y")}.')
+        amount = amount_col.number_input('Amount to invest ($)', min_value=100, max_value=10_000_000,
+                                         value=10_000, step=1_000, key='amount')
+        html(f'<div class="iv-total">${amount:,.0f}</div><div class="iv-split">' + ''.join(
+            f'<div style="width:{w:.2%};background:{ETF_COLORS[tk]}" title="{tk}: {w:.1%}"></div>'
+            for tk, w in latest.items()) + '</div><div class="iv-tiles">' + ''.join(
+            f'<div class="iv-tile"><small><span class="iv-dot" style="background:{ETF_COLORS[tk]}"></span>'
+            f'{tk}</small><p>${w * amount:,.0f}</p><small>{w:.1%} · {s.ASSET_NAMES[tk]}</small></div>'
+            for tk, w in latest.items()) + '</div>')
+
+
+    with card():
+        st.markdown('#### Five ETFs, each with a role')
+        avg_w = base['held'].mean() * 100
+        st.dataframe(pd.DataFrame({'Asset class': {k: v[0] for k, v in ETF_ROLES.items()},
+                                   'Role for the client': {k: v[1] for k, v in ETF_ROLES.items()},
+                                   'Average weight 2006–2025': avg_w.map('{:.0f}%'.format)}), width='stretch')
+        st.markdown(
+            '**How the money is split.** At the end of each month every ETF gets a weight **in proportion '
+            'to 1 / volatility**, so calmer assets (bonds, gold) get more money and the riskier ones less. '
+            'Volatility is measured on the last 12 months of daily prices, so each decision only uses '
+            'information available at the time. The portfolio is **rebalanced every month**, is long-only '
+            'and uses no borrowing.')
+        st.markdown('**Weights in your current settings (%)**')
+        st.dataframe(pd.DataFrame({'Average': held.mean() * 100, 'Min': held.min() * 100,
+                                   'Max': held.max() * 100}).style.format('{:.1f}'), width='stretch')
+
+
+# ---- Risk: drawdowns and calendar years -----------------------------------------------------
+with tab_risk:
+    with card():
+        st.markdown('#### Loss from previous peak')
+        dd = (growth / growth.cummax() - 1) * 100
+        fig = go.Figure()
+        for i, (col, (color, dash)) in enumerate(zip(dd.columns, LINES)):
+            area = dict(fill='tozeroy', fillcolor='rgba(47,181,148,0.12)') if i == 0 else {}
+            fig.add_trace(go.Scatter(x=x, y=dd[col], name=label(col), line=dict(color=color, dash=dash),
+                                     hovertemplate='%{x|%b %Y}: %{y:.1f}%', **area))
+        style(fig, 360, yaxis_title='Drawdown (%)', hovermode='x unified')
+        st.plotly_chart(fig, width='stretch')
+
+    with card():
+        st.markdown('#### Calendar-year returns (%, net of costs)')
+        yearly = (1 + returns).groupby(returns.index.year).prod() - 1
+        fig = go.Figure()
+        for col, (color, _) in zip(yearly.columns, LINES):
+            fig.add_trace(go.Bar(x=yearly.index, y=yearly[col] * 100, name=label(col), marker_color=color,
+                                 marker_cornerradius=4, hovertemplate='%{x}: %{y:.1f}%'))
+        style(fig, 340, barmode='group', yaxis_title='Return (%)')
+        st.plotly_chart(fig, width='stretch')
+        with st.expander('Show as a table'):
+            st.dataframe((yearly * 100).rename(columns=label).style.format('{:.1f}'), width='stretch')
+
+
+# ---- Performance: full measures, turnover and costs -----------------------------------------
+with tab_perf:
+    with card():
+        st.markdown('#### Performance measures')
+        st.dataframe(table.astype(float).rename(columns={'Benchmark (net)': f'{bname} (net)'}).style.format('{:.2f}', na_rep='–'),
+                     width='stretch')
+        st.caption('Monthly simple returns; means ×12 and volatilities ×√12. Risk-free rate = last month\'s '
+                   '3-month T-bill rate (FRED TB3MS). Alpha, beta and the information ratio are measured '
+                   'against the selected benchmark (gross vs gross benchmark for the gross column). '
+                   '**Beta is monthly and not annualised.**')
+
+    with card():
+        st.markdown('#### Turnover and costs')
+        rows = {}
+        for name, r in [('Inverse-vol', strat), (bname, bench)]:
+            rows[name] = {'Turnover (% p.a.)': 12 * r['turnover'].mean() * 100,
+                          'Avg. gross return (% p.a.)': 12 * r['gross'].mean() * 100,
+                          'Avg. net return (% p.a.)': 12 * r['net'].mean() * 100}
+        costs = pd.DataFrame(rows)
+        costs.loc['Cost drag (% p.a.)'] = costs.loc['Avg. gross return (% p.a.)'] - costs.loc['Avg. net return (% p.a.)']
+        st.dataframe(costs.style.format('{:.2f}'), width='stretch')
+        st.caption('Turnover = share of the portfolio bought plus sold in a year. Net return = gross return '
+                   '− cost × turnover. The first purchase is not charged.')
 
 
 # ---- Method -------------------------------------------------------------------------------
-with st.expander('Data and method'):
-    st.markdown(f'''
+with tab_method:
+    with card():
+        st.markdown(f'''
 - **Data:** daily prices from Yahoo Finance (`yfinance`, `auto_adjust=True`, so returns include dividends),
   {s.DATA_START} to 31 Dec 2025; 3-month T-bill rate from FRED (TB3MS).
 - **Rule:** at the end of each month, each ETF's volatility is the standard deviation of its daily returns
@@ -279,4 +427,5 @@ with st.expander('Data and method'):
 - **Limitations:** a backtest is not a forecast; Yahoo Finance revises adjusted prices, so the last decimal
   can change; the ETFs were chosen with hindsight (survivorship bias); inverse volatility ignores correlations.
 ''')
+
 st.caption('2270 Financial Modeling · Group assignment · For educational purposes only, not investment advice.')

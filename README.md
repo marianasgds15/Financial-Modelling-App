@@ -7,15 +7,12 @@
 
 ## What the app does
 
-The app opens with **who the portfolio is for**: cautious retail investors (and their wealth managers) with a horizon of 5+ years and low-to-moderate risk tolerance, what the portfolio holds, and who it does not suit. The text is in the `CLIENT` block at the top of `app.py`, so it is easy to keep in line with Section 2 of the prospectus.
-
-
 The portfolio holds five ETFs (SPY, EFA, IEF, GLD, VNQ). At the end of each month every ETF gets a weight
 proportional to 1 / volatility, where volatility is measured on its past daily returns. The weights are
 held during the next month, so only information available at the time is used. Rebalancing is monthly
 and costs are charged per unit of turnover.
 
-You can change these assumptions in the sidebar:
+You can change these assumptions in the sidebar, and every tab updates:
 
 | Assumption | Notebook value | Range in the app |
 |---|---|---|
@@ -25,9 +22,20 @@ You can change these assumptions in the sidebar:
 | Benchmark | 60/40 (60% SPY, 40% IEF) | 60/40, equal weight, 100% SPY |
 | Backtest period | Jan 2006 – Dec 2025 | any sub-period of 3+ years |
 
-For each choice the app shows the growth of $1 against the benchmark (both starting at 1). It also shows
-annualised average return, CAGR, volatility, Sharpe ratio, maximum drawdown, alpha, beta (monthly, not
-annualised) and information ratio, plus the weights, drawdowns, calendar-year returns and turnover and costs.
+At the top, a summary card shows what $1 grew to, the average yearly return and the difference from the
+benchmark. The results are split into tabs:
+
+| Tab | What it shows |
+|---|---|
+| Overview | Average return, volatility, Sharpe ratio and maximum drawdown against the benchmark; growth of $1 for the strategy and the benchmark (both starting at 1); each ETF's weight and return in the last year |
+| Who is it for | The target client (cautious retail investors and their wealth managers, 5+ year horizon, low-to-moderate risk tolerance), what the backtest means for them, and who the portfolio suits and does not suit |
+| Holdings | The latest allocation, weights over time, and how an amount you choose would be split across the ETFs; the role of each ETF |
+| Risk | Drawdowns (loss from the previous peak) and calendar-year returns |
+| Performance | All measures: annualised average return, CAGR, volatility, Sharpe ratio, maximum drawdown, worst month, alpha, beta (monthly, not annualised) and information ratio; turnover and transaction costs |
+| Method | Data sources, the allocation rule, rebalancing and limitations |
+
+The client text is in the `CLIENT` block at the top of `app.py`, so it is easy to keep in line with
+Section 2 of the prospectus.
 
 ## Consistent with the notebook
 
@@ -67,13 +75,16 @@ The easiest way to see the app is the live link above. To run it on your own com
 ```bash
 git clone [GITHUB REPOSITORY URL]
 cd inverse-vol-portfolio
-python3 -m venv .venv              # create a separate environment for this project
-source .venv/bin/activate          # switch to it (Windows: .venv\Scripts\activate)
-pip install -r requirements.txt    # install the packages the app needs
-streamlit run app.py               # start the app
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
 ```
 
-The app opens in your browser at http://localhost:8501.
+These commands download the project, create a separate Python environment for it (`.venv`), switch to
+that environment, install the packages the app needs and start the app. On Windows, use
+`.venv\Scripts\activate` instead of `source .venv/bin/activate`. The app opens in your browser at
+http://localhost:8501.
 
 ## Files
 
@@ -83,6 +94,7 @@ The app opens in your browser at http://localhost:8501.
 | `strategy.py` | All calculations, copied from the notebook |
 | `check_against_notebook.py` | Checks that the app reproduces the notebook's numbers |
 | `requirements.txt` | Python packages, with the versions we tested |
+| `.streamlit/config.toml` | The app's colours and font |
 
 ## Use of generative AI
 

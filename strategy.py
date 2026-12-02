@@ -5,6 +5,11 @@ app and the notebook give the same numbers. The only change: the backtest start 
 passed as arguments instead of being global variables, so the user can change them in the app.
 """
 
+import io
+import ssl
+import urllib.request
+
+import certifi
 import numpy as np
 import pandas as pd
 import yfinance as yf
@@ -42,7 +47,11 @@ def load_risk_free():
     """3-month T-bill rate (FRED TB3MS), monthly decimal, using last month's rate."""
     url = ('https://fred.stlouisfed.org/graph/fredgraph.csv?id=TB3MS'
            '&cosd=2004-12-01&coed=2025-12-01')
-    tbill = pd.read_csv(url, index_col=0, parse_dates=True)
+    # Use certifi's certificates so the HTTPS download works on any computer (the python.org
+    # installer on macOS ships without certificates, which makes pd.read_csv(url) fail).
+    context = ssl.create_default_context(cafile=certifi.where())
+    with urllib.request.urlopen(url, context=context, timeout=30) as response:
+        tbill = pd.read_csv(io.BytesIO(response.read()), index_col=0, parse_dates=True)
     tbill.index = tbill.index.to_period('M')
     rf = tbill['TB3MS'] / 100 / 12
     return rf.shift(1)
