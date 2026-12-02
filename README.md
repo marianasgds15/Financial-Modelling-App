@@ -1,6 +1,6 @@
 # Inverse-Volatility Multi-Asset Portfolio: Streamlit app
 
-Optional application for the **2270 Financial Modeling** group assignment (Moodle group: [GROUP NAME]).
+ Application for the **2270 Financial Modeling** group assignment (Moodle group: []).
 
 - **Live app:** [STREAMLIT APP URL]
 - **Notebook:** InverseVol_Notebook.ipynb (submitted on Moodle with the prospectus)
@@ -35,15 +35,6 @@ annualised) and information ratio, plus the weights, drawdowns, calendar-year re
 and the data download) copied without changes. The only difference is that the backtest dates are
 arguments. With the default settings the app reproduces the notebook's results:
 
-| Inverse-vol, net of costs | Notebook | App |
-|---|---|---|
-| Avg. return (% p.a.) | 6.90 | 6.90 |
-| Volatility (% p.a.) | 8.35 | 8.35 |
-| Sharpe ratio | 0.63 | 0.63 |
-| Alpha vs 60/40 (% p.a.) | 0.11 | 0.11 |
-| Beta vs 60/40 (monthly) | 0.77 | 0.77 |
-| Information ratio vs 60/40 | −0.29 | −0.29 |
-| Value of $1 at end-2025 | 3.69 | 3.69 |
 
 To check this yourself, run `python check_against_notebook.py`. It also checks the notebook's
 robustness rows (3-month window, without gold, 50 bp costs).
@@ -86,4 +77,3 @@ The app was written with the help of Claude Code (Anthropic). It was used to tur
 into a Streamlit app. We checked the output by confirming that the default settings reproduce the
 notebook's results (`check_against_notebook.py`) and by testing every control in the app.
 
-*Educational project, not investment advice.*
