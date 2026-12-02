@@ -156,8 +156,11 @@ with st.sidebar:
     vol_months = st.slider('Volatility window (months)', 1, 12, key='vol_months',
                            help='Past daily returns used to measure each ETF\'s volatility '
                                 '(12 months = 252 trading days).')
-    cost_bp = st.slider('Transaction cost (basis points per unit of turnover)', 0, 100, step=5,
-                        key='cost_bp')
+    cost_bp = st.slider('Transaction cost (% of each trade, in basis points)', 0, 100, step=5, key='cost_bp',
+                        format='%d bp',
+                        help='Charged on every dollar bought or sold when the portfolio is rebalanced. '
+                             '1 basis point (bp) = 0.01%, so 10 bp = 0.10%: trading $1,000 costs $1. '
+                             'The notebook uses 10 bp.')
     benchmark = st.selectbox('Benchmark', list(s.BENCHMARKS), key='benchmark',
                              help='Alpha, beta and the information ratio are measured against it. '
                                   'Benchmarks are also rebalanced monthly and pay the same cost.')
@@ -189,21 +192,18 @@ growth = s.growth_of_one(returns)
 
 # ---- Target client (keep this text in line with Section 2 of the prospectus) ----------------
 CLIENT = {
-    'who': 'Cautious **retail investors**, and the **wealth managers** who advise them. For example, '
-           'someone in their 40s or 50s building savings for retirement, or a family investing for a '
-           'goal some years away.',
-    'goal': 'Grow their savings **faster than a bank deposit** while **avoiding the deep losses** of '
-            'an all-equity portfolio. They invest for **5 years or more** and do not need the money '
-            'back at short notice.',
-    'risk': '**Low to moderate.** A loss of 30–50% (like stocks in 2008) would push them to sell at the '
-            'worst moment. They are willing to give up some return in strong stock markets for a '
-            'smoother ride.',
-    'fits': ['want one diversified portfolio of cheap, liquid ETFs, with no stock picking',
-             'care more about limiting losses than about beating the stock market',
-             'can stay invested through a bad year or two'],
-    'not_for': ['investors who want the highest possible long-term growth (an all-stock portfolio suits them better)',
-                'money needed within 1–2 years (the portfolio can still lose 10–20%)',
-                'investors who expect it to beat a 60/40 portfolio every year (it did not in 2006–2025)'],
+    'who': '**Private investors** saving for long-term goals such as retirement. They want simple, transparent '
+           'rules, low costs and daily liquidity, and do not want to pick stocks or time the market.',
+    'goal': 'Grow wealth **faster than cash** (the 3-month T-bill paid 1.64% a year on average in 2006–2025) '
+            'without suffering losses beyond what they can tolerate. They invest for **10 years or more**.',
+    'risk': '**Moderate.** They accept that the portfolio falls in bad years, but a loss like the 29.50% of a '
+            '60/40 portfolio or the 50.78% of US stocks in 2008–09 could push them to sell at the bottom.',
+    'fits': ['want one diversified portfolio of low-cost, liquid ETFs with simple, transparent rules',
+             'value limiting deep losses more than maximising return',
+             'can stay invested through bad years'],
+    'not_for': ['investors who seek maximum growth and can bear deep losses (an all-stock portfolio suits them better)',
+                'investors who intend to withdraw the money in the near future',
+                'investors who want to beat the 60/40 portfolio (it did not in 2006–2025)'],
 }
 ETF_ROLES = {
     'SPY': ('US stocks (S&P 500)', 'Long-term growth'),
@@ -227,8 +227,7 @@ label = lambda col: col.replace('Benchmark', bname)
 
 # ---- Header ---------------------------------------------------------------------------------
 st.title('Inverse-Volatility Portfolio')
-st.caption('A diversified ETF portfolio for cautious, long-term investors who want steady growth '
-           'with smaller losses in market crashes.')
+st.caption('A rules-based ETF portfolio for long-term investors with a moderate attitude to risk.')
 
 value, gap = growth.iloc[-1, 0], growth.iloc[-1, 0] - growth.iloc[-1, 1]
 html(f'''<div class="hero">
@@ -297,12 +296,12 @@ VERDICTS = {'yes': ('Good fit', 'The portfolio matches your answers.'),
 
 with tab_client:
     st.markdown('#### Who this portfolio is for')
-    st.caption('Designed for cautious investors with a horizon of five years or more who want steady growth '
-               'with smaller losses than a stock portfolio.')
+    st.caption('Designed for long-term investors with a horizon of ten years or more and a moderate attitude '
+               'to risk, who value limiting deep losses more than maximising return.')
 
-    profile = [('Client', 'Cautious long-term savers', CLIENT['who']),
-               ('Objective and horizon', 'Steady growth over 5+ years', CLIENT['goal']),
-               ('Attitude to risk', 'Low to moderate', CLIENT['risk'].removeprefix('**Low to moderate.** '))]
+    profile = [('Client', 'Private long-term savers', CLIENT['who']),
+               ('Objective and horizon', 'Beat cash over 10+ years', CLIENT['goal']),
+               ('Attitude to risk', 'Moderate', CLIENT['risk'].removeprefix('**Moderate.** '))]
     for col, (heading, headline, text) in zip(st.columns(3), profile):
         with card(col, height='stretch'):
             html(f'<div class="iv-label">{heading}</div><div class="iv-head">{headline}</div>')
@@ -322,7 +321,7 @@ with tab_client:
         st.caption('Answer four questions to compare your situation with the client profile above.')
         q1, q2 = st.columns(2)
         horizon = q1.segmented_control('When might you need this money?',
-                                       ['Within 2 years', 'In 2–5 years', 'In 5+ years'], key='fit_horizon')
+                                       ['Within 5 years', 'In 5–10 years', 'In 10+ years'], key='fit_horizon')
         goal = q2.segmented_control('What is your main goal?',
                                     ['Highest growth', 'Steady growth', 'Never lose money'],
                                     key='fit_goal')
@@ -335,13 +334,13 @@ with tab_client:
         max_dd = bt('Max drawdown (%)')
         checks = []
         if horizon:
-            checks.append({'Within 2 years': ('no', f'The portfolio can lose money over short periods: it fell '
+            checks.append({'Within 5 years': ('no', f'The portfolio can lose money over short periods: it fell '
                                                     f'{-base_year[worst_year]:.1%} in {worst_year}. Money needed soon is '
                                                     'better kept in deposits or short-term bonds.'),
-                           'In 2–5 years': ('caution', f'The portfolio is designed for 5+ years. A bad year such as '
+                           'In 5–10 years': ('caution', f'The portfolio is designed for 10+ years. A bad year such as '
                                                        f'{worst_year} ({base_year[worst_year]:+.1%}) may not be '
                                                        'recovered by the time you need the money.'),
-                           'In 5+ years': ('yes', 'Your horizon matches the 5+ years the portfolio is designed for.')}[horizon])
+                           'In 10+ years': ('yes', 'Your horizon matches the 10+ years the portfolio is designed for.')}[horizon])
         if goal:
             checks.append({'Highest growth': ('no', f'The portfolio gives up return for stability: {bt("Avg. return (% p.a.)"):.2f}% '
                                                     f'a year against {bt("Avg. return (% p.a.)", "Benchmark (net)"):.2f}% '

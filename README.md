@@ -18,7 +18,7 @@ You can change these assumptions in the sidebar, and every tab updates:
 |---|---|---|
 | ETFs in the portfolio | all five | any two or more |
 | Volatility window | 12 months (252 trading days) | 1–12 months |
-| Transaction cost | 10 bp per unit of turnover | 0–100 bp |
+| Transaction cost | 10 bp (0.10%) of every amount traded | 0–100 bp |
 | Benchmark | 60/40 (60% SPY, 40% IEF) | 60/40, equal weight, 100% SPY |
 | Backtest period | Jan 2006 – Dec 2025 | any sub-period of 3+ years |
 
@@ -28,7 +28,7 @@ benchmark. The results are split into tabs:
 | Tab | What it shows |
 |---|---|
 | Overview | Average return, volatility, Sharpe ratio and maximum drawdown against the benchmark; growth of $1 for the strategy and the benchmark (both starting at 1); each ETF's weight and return in the last year |
-| Who is it for | The target client (cautious retail investors and their wealth managers, 5+ year horizon, low-to-moderate risk tolerance), what the backtest means for them, and who the portfolio suits and does not suit |
+| Who is it for | The target client (private investors saving for long-term goals such as retirement, 10+ year horizon, moderate attitude to risk), what the backtest means for them, and who the portfolio suits and does not suit |
 | Holdings | The latest allocation, weights over time, and how an amount you choose would be split across the ETFs; the role of each ETF |
 | Risk | Drawdowns (loss from the previous peak) and calendar-year returns |
 | Performance | All measures: annualised average return, CAGR, volatility, Sharpe ratio, maximum drawdown, worst month, alpha, beta (monthly, not annualised) and information ratio; turnover and transaction costs |
