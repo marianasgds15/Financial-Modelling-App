@@ -73,7 +73,7 @@ The app opens at http://localhost:8501. Use Python 3.11 or newer (we tested with
 
 ## Use of generative AI
 
-The app was written with the help of Claude Code (Anthropic). It was used to turn the notebook's code
+The app was written with the help of Claude Code and it was used to turn the notebook's code
 into a Streamlit app. We checked the output by confirming that the default settings reproduce the
-notebook's results (`check_against_notebook.py`) and by testing every control in the app.
+notebook's results and by testing every control in the app.
 
