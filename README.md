@@ -35,6 +35,17 @@ annualised) and information ratio, plus the weights, drawdowns, calendar-year re
 and the data download) copied without changes. The only difference is that the backtest dates are
 arguments. With the default settings the app reproduces the notebook's results:
 
+| Inverse-volatility portfolio (net of costs), Jan 2006 – Dec 2025 | Notebook and app |
+|---|---|
+| Average return (% p.a.) | 6.90 |
+| Volatility (% p.a.) | 8.35 |
+| Sharpe ratio | 0.63 |
+| Maximum drawdown (%) | 19.85 |
+| Alpha vs 60/40 (% p.a.) | 0.11 |
+| Beta vs 60/40 (monthly) | 0.77 |
+| Information ratio vs 60/40 | -0.29 |
+| Value of $1 at the end | 3.69 (60/40 benchmark: 4.81) |
+
 
 To check this yourself, run `python check_against_notebook.py`. It also checks the notebook's
 robustness rows (3-month window, without gold, 50 bp costs).
@@ -51,16 +62,19 @@ The data are downloaded once when the app starts and then cached.
 
 ## Run it locally
 
+The easiest way to see the app is the live link above. To run it on your own computer
+(Python 3.11 or newer; we tested with 3.12):
+
 ```bash
 git clone [GITHUB REPOSITORY URL]
-cd <repository folder>
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-streamlit run app.py
+cd inverse-vol-portfolio
+python3 -m venv .venv              # create a separate environment for this project
+source .venv/bin/activate          # switch to it (Windows: .venv\Scripts\activate)
+pip install -r requirements.txt    # install the packages the app needs
+streamlit run app.py               # start the app
 ```
 
-The app opens at http://localhost:8501. Use Python 3.11 or newer (we tested with Python 3.12).
+The app opens in your browser at http://localhost:8501.
 
 ## Files
 
