@@ -68,6 +68,21 @@ h1, h2, h3, h4 {{letter-spacing: -0.02em; font-weight: 500 !important;}}
 [data-testid="stNumberInput"] button {{background: {TILE};}}
 .iv-dot {{display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 0.4rem;}}
 .iv-tile small {{color: {MUTED};}} .iv-tile p {{font-size: 1.6rem; margin: 0.2rem 0 0;}}
+/* Overview ETF rows */
+.st-key-etf-rows, .st-key-etf-rows [data-testid="stVerticalBlock"] {{gap: 0 !important;}}
+.st-key-etf-rows [data-testid="stHorizontalBlock"] {{border-bottom: 1px solid #E4E4EA; padding: 0.3rem 0;}}
+.st-key-etf-rows [data-testid="stHorizontalBlock"] [data-testid="stElementContainer"] {{margin: 0;}}
+.st-key-etf-rows .iv-row {{padding: 0;}}
+.st-key-etf-rows .iv-icon {{width: 30px; height: 30px; font-size: 0.6rem;}}
+.st-key-etf-rows .iv-name {{line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}}
+.st-key-etf-rows .iv-name small {{font-size: 0.75rem;}}
+.st-key-etf-rows [data-testid="stHorizontalBlock"]:last-child {{border-bottom: none;}}
+.iv-num {{font-size: 1rem;}}
+.iv-off {{opacity: 0.4;}}
+.iv-weight {{display: flex; align-items: center; gap: 0.6rem;}}
+.iv-wbar {{flex: 1; height: 8px; border-radius: 999px; background: #E4E4EA; overflow: hidden;}}
+.iv-wbar div {{height: 100%; border-radius: 999px;}}
+.iv-weight span {{width: 2.6rem; text-align: right;}}
 /* Who is it for: labels, lists and the fit check */
 .iv-label {{font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: {MUTED}; margin: 0;}}
 .iv-head {{font-size: 1.35rem; font-weight: 500; margin: 0.15rem 0 0.4rem; line-height: 1.3;}}
@@ -121,7 +136,7 @@ def sparkline(series, width=600, height=70):
             f'fill="none" stroke="white" stroke-opacity="0.9" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>')
 
 
-DEFAULTS = {'tickers': s.TICKERS, 'vol_months': s.VOL_MONTHS, 'cost_bp': int(s.COST * 10000),
+DEFAULTS = {**{f'include_{tk}': True for tk in s.TICKERS}, 'vol_months': s.VOL_MONTHS, 'cost_bp': int(s.COST * 10000),
             'benchmark': '60/40 (60% SPY, 40% IEF)', 'years': (2006, 2025), 'show_spy': True}
 
 
@@ -148,11 +163,15 @@ def reset():
         st.session_state[key] = value
 
 
+def keep_two(ticker):
+    """Switching an ETF off is undone if fewer than two would be left."""
+    if sum(st.session_state[f'include_{tk}'] for tk in s.TICKERS) < 2:
+        st.session_state[f'include_{ticker}'] = True
+        st.toast('Keep at least two ETFs in the portfolio.')
+
+
 with st.sidebar:
     st.header('Assumptions')
-    tickers = st.multiselect('ETFs in the portfolio', s.TICKERS, key='tickers',
-                             format_func=lambda t: f'{t} – {s.ASSET_NAMES[t]}',
-                             help='The inverse-volatility rule is applied to the ETFs you keep.')
     vol_months = st.slider('Volatility window (months)', 1, 12, key='vol_months',
                            help='Past daily returns used to measure each ETF\'s volatility '
                                 '(12 months = 252 trading days).')
@@ -168,23 +187,20 @@ with st.sidebar:
     show_spy = st.checkbox('Show 100% SPY as a reference in the chart', key='show_spy')
     st.button('Reset to notebook settings', on_click=reset, width='stretch')
 
-if len(tickers) < 2:
-    st.warning('Select at least two ETFs.')
-    st.stop()
 if years[1] - years[0] < 2:
     st.warning('Choose a backtest period of at least three calendar years.')
     st.stop()
 
 start, end = f'{years[0]}-01', f'{years[1]}-12'
 cost = cost_bp / 10000
-tickers = [t for t in s.TICKERS if t in tickers]     # keep the notebook's ticker order
+tickers = [tk for tk in s.TICKERS if st.session_state[f'include_{tk}']]     # notebook's ticker order
 res = s.run(prices, rf, tickers, vol_months, cost, start, end, benchmark)
 strat, bench, held, table = res['strategy'], res['bench'], res['held'], res['table']
 
 
 returns = pd.DataFrame({'Inverse-vol (net)': strat['net'], 'Benchmark (net)': bench['net']})
+monthly_rets = s.make_returns(prices)[1]
 if show_spy:
-    monthly_rets = s.make_returns(prices)[1]
     w_spy = s.fixed_weights(monthly_rets.index, list(prices.columns), {'SPY': 1.0})
     returns['100% SPY'] = s.backtest(w_spy, monthly_rets, cost, start, end)['net']   # never rebalances: no costs
 growth = s.growth_of_one(returns)
@@ -192,24 +208,21 @@ growth = s.growth_of_one(returns)
 
 # ---- Target client (keep this text in line with Section 2 of the prospectus) ----------------
 CLIENT = {
-    'who': '**Private investors** saving for long-term goals such as retirement. They want simple, transparent '
-           'rules, low costs and daily liquidity, and do not want to pick stocks or time the market.',
-    'goal': 'Grow wealth **faster than cash** (the 3-month T-bill paid 1.64% a year on average in 2006–2025) '
-            'without suffering losses beyond what they can tolerate. They invest for **10 years or more**.',
-    'risk': '**Moderate.** They accept that the portfolio falls in bad years, but a loss like the 29.50% of a '
-            '60/40 portfolio or the 50.78% of US stocks in 2008–09 could push them to sell at the bottom.',
-    'fits': ['want one diversified portfolio of low-cost, liquid ETFs with simple, transparent rules',
-             'value limiting deep losses more than maximising return',
+    'who': 'Private investors saving for long-term goals such as retirement.',
+    'goal': 'Grow wealth faster than cash, investing for 10 years or more.',
+    'risk': 'Accept falls in bad years, but not deep losses that would make them sell.',
+    'fits': ['want a simple, low-cost, diversified portfolio',
+             'value limiting losses more than maximising return',
              'can stay invested through bad years'],
-    'not_for': ['investors who seek maximum growth and can bear deep losses (an all-stock portfolio suits them better)',
-                'investors who intend to withdraw the money in the near future',
-                'investors who want to beat the 60/40 portfolio (it did not in 2006–2025)'],
+    'not_for': ['seek maximum growth',
+                'need the money soon',
+                'want to beat the 60/40 portfolio'],
 }
-ETF_ROLES = {
-    'SPY': ('US stocks (S&P 500)', 'Long-term growth'),
+ETF_ROLES = {   # same wording as Table 2 of the prospectus
+    'SPY': ('US large-cap stocks (S&P 500)', 'Long-term growth'),
     'EFA': ('Developed-market stocks outside the US', 'International diversification'),
     'IEF': ('US Treasury bonds, 7–10 years', 'Stability; tends to gain when stocks fall'),
-    'GLD': ('Gold', 'Protection in crises and against inflation'),
+    'GLD': ('Gold', 'Diversifier in crises and inflation'),
     'VNQ': ('US real estate (REITs)', 'Real assets and rental income'),
 }
 
@@ -229,11 +242,12 @@ label = lambda col: col.replace('Benchmark', bname)
 st.title('Inverse-Volatility Portfolio')
 st.caption('A rules-based ETF portfolio for long-term investors with a moderate attitude to risk.')
 
-value, gap = growth.iloc[-1, 0], growth.iloc[-1, 0] - growth.iloc[-1, 1]
+value, gap = growth.iloc[-1, 0], growth.iloc[-1, 0] - growth.iloc[-1, 1]     # vs the selected benchmark
+short = bname.lower().replace('spy', 'SPY')
 html(f'''<div class="hero">
 <p class="label">Value of $1 invested in Jan {years[0]}</p>
 <p class="big">${value:.2f}</p>
-<span class="chip">{t["Avg. return (% p.a.)"]:+.2f}% a year</span><span class="chip">{gap:+.2f} vs {bname}</span>
+<span class="chip">{t["Avg. return (% p.a.)"]:+.2f}% a year</span><span class="chip">{"−" if gap < 0 else "+"}${abs(gap):.2f} vs {short}</span>
 {sparkline(growth.iloc[:, 0])}
 <p class="sub">Net of costs, Jan {years[0]} – Dec {years[1]} · {len(tickers)} ETFs · {vol_months}-month volatility window · {cost_bp} bp costs</p>
 </div>''')
@@ -270,16 +284,30 @@ with tab_overview:
         st.plotly_chart(fig, width='stretch')
 
     with card():
-        monthly_rets = s.make_returns(prices)[1]
-        last_year = (1 + monthly_rets.loc[str(years[1]), tickers]).prod() - 1
-        weights_now = held.iloc[-1]
-        st.markdown(f'#### Holdings in {years[1]}')
-        html(''.join(
-            f'<div class="iv-row"><div class="iv-icon" style="background:{ETF_COLORS[tk]}">{tk}</div>'
-            f'<div class="iv-name">{s.ASSET_NAMES[tk]}<br><small>{tk} · {weights_now[tk]:.0%} of portfolio</small></div>'
-            f'<div class="{"iv-up" if last_year[tk] >= 0 else "iv-down"}">{last_year[tk]:+.1%}</div></div>'
-            for tk in tickers))
-        st.caption(f'Total return of each ETF in {years[1]} (dividends included).')
+        st.markdown('#### ETFs in the portfolio')
+        period = monthly_rets.loc[start:end, s.TICKERS]
+        avg_ret = period.mean() * 12
+        year_ret = (1 + period.loc[str(years[1])]).prod() - 1
+        widths = [0.7, 3, 1.3, 1.3, 2.2]
+        with st.container(key='etf-rows'):
+            head = st.columns(widths, vertical_alignment='center')
+            for col, name in zip(head, ['Include', 'ETF', 'Avg. return / year', f'Return {years[1]}',
+                                        f'Weight in {held.index[-1].strftime("%b %Y")}']):
+                col.html(f'<div class="iv-label">{name}</div>')
+            for tk in s.TICKERS:
+                on = tk in tickers
+                dim = '' if on else ' iv-off'
+                w = held.iloc[-1][tk] if on else 0
+                row = st.columns(widths, vertical_alignment='center')
+                row[0].toggle(f'Include {tk}', key=f'include_{tk}', on_change=keep_two, args=(tk,),
+                              label_visibility='collapsed')
+                row[1].html(f'<div class="iv-row{dim}"><div class="iv-icon" style="background:{ETF_COLORS[tk]}">{tk}</div>'
+                            f'<div class="iv-name">{tk}<br><small>{ETF_ROLES[tk][0]}</small></div></div>')
+                row[2].html(f'<div class="iv-num{dim}">{avg_ret[tk]:.2%}</div>')
+                row[3].html(f'<div class="iv-num {"iv-up" if year_ret[tk] >= 0 else "iv-down"}{dim}">{year_ret[tk]:+.1%}</div>')
+                row[4].html(f'<div class="iv-weight{dim}"><div class="iv-wbar"><div style="width:{w:.0%};'
+                            f'background:{ETF_COLORS[tk]}"></div></div><span>{w:.0%}</span></div>' if on else
+                            '<div class="iv-num iv-off">Not included</div>')
 
 
 # ---- Who is it for (keep in line with Section 2 of the prospectus) --------------------------
@@ -296,12 +324,10 @@ VERDICTS = {'yes': ('Good fit', 'The portfolio matches your answers.'),
 
 with tab_client:
     st.markdown('#### Who this portfolio is for')
-    st.caption('Designed for long-term investors with a horizon of ten years or more and a moderate attitude '
-               'to risk, who value limiting deep losses more than maximising return.')
 
     profile = [('Client', 'Private long-term savers', CLIENT['who']),
                ('Objective and horizon', 'Beat cash over 10+ years', CLIENT['goal']),
-               ('Attitude to risk', 'Moderate', CLIENT['risk'].removeprefix('**Moderate.** '))]
+               ('Attitude to risk', 'Moderate', CLIENT['risk'])]
     for col, (heading, headline, text) in zip(st.columns(3), profile):
         with card(col, height='stretch'):
             html(f'<div class="iv-label">{heading}</div><div class="iv-head">{headline}</div>')
@@ -312,7 +338,7 @@ with tab_client:
         html('<div class="iv-label">Suitable for investors who</div>'
              '<ul class="iv-list iv-good">' + ''.join(f'<li>{x}</li>' for x in CLIENT['fits']) + '</ul>')
     with card(not_col, height='stretch'):
-        html('<div class="iv-label">Not suitable for</div>'
+        html('<div class="iv-label">Not suitable for investors who</div>'
              '<ul class="iv-list iv-bad">' + ''.join(f'<li>{x}</li>' for x in CLIENT['not_for']) + '</ul>')
 
     # ---- Personal fit check: compares the user's answers with the client profile above ------
@@ -419,12 +445,6 @@ with tab_holdings:
         st.dataframe(pd.DataFrame({'Asset class': {k: v[0] for k, v in ETF_ROLES.items()},
                                    'Role for the client': {k: v[1] for k, v in ETF_ROLES.items()},
                                    'Average weight 2006–2025': avg_w.map('{:.0f}%'.format)}), width='stretch')
-        with st.expander('How the money is split'):
-            st.markdown(
-                'At the end of each month every ETF gets a weight **in proportion to 1 / volatility**, so '
-                'calmer assets (bonds, gold) get more money and the riskier ones less. Volatility is measured '
-                'on the last 12 months of daily prices, so each decision only uses information available at '
-                'the time. The portfolio is **rebalanced every month**, is long-only and uses no borrowing.')
 
 
 # ---- Risk: drawdowns and calendar years -----------------------------------------------------

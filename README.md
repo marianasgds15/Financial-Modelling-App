@@ -12,7 +12,8 @@ proportional to 1 / volatility, where volatility is measured on its past daily r
 held during the next month, so only information available at the time is used. Rebalancing is monthly
 and costs are charged per unit of turnover.
 
-You can change these assumptions in the sidebar, and every tab updates:
+You choose the ETFs with the switches at the top of the Overview tab and change the other
+assumptions in the sidebar. Every tab updates:
 
 | Assumption | Notebook value | Range in the app |
 |---|---|---|
@@ -27,7 +28,7 @@ benchmark. The results are split into tabs:
 
 | Tab | What it shows |
 |---|---|
-| Overview | Average return, volatility, Sharpe ratio and maximum drawdown against the benchmark; growth of $1 for the strategy and the benchmark (both starting at 1); each ETF's weight and return in the last year |
+| Overview | The ETF list (asset class, average return, last year's return and current weight, with a switch to include each ETF); average return, volatility, Sharpe ratio and maximum drawdown against the benchmark; growth of $1 for the strategy and the benchmark (both starting at 1) |
 | Who is it for | The target client (private investors saving for long-term goals such as retirement, 10+ year horizon, moderate attitude to risk), what the backtest means for them, and who the portfolio suits and does not suit |
 | Holdings | The latest allocation, weights over time, and how an amount you choose would be split across the ETFs; the role of each ETF |
 | Risk | Drawdowns (loss from the previous peak) and calendar-year returns |
