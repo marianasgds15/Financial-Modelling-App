@@ -1,0 +1,102 @@
+/* Custom styling for app.py (the look only; no calculations).
+   The basic theme (main colours, font, rounded corners) is in .streamlit/config.toml.
+   This file adds what the theme cannot do: the gradient summary card, the pill-shaped tabs,
+   the grey cards, the ETF rows, the allocation bars and tiles, and the slider in the summary card. */
+
+/* Colours: keep in line with the constants at the top of app.py and with .streamlit/config.toml */
+:root {
+    --mint: #2FB594;    /* strategy, main accent */
+    --violet: #7B6FE0;  /* benchmark */
+    --muted: #6B6B78;   /* secondary text */
+    --up: #1E9E63;      /* positive returns */
+    --down: #D9534F;    /* negative returns */
+    --card: #F3F3F6;    /* card background */
+    --tile: #FFFFFF;    /* tiles inside cards */
+}
+
+.block-container {padding-top: 2.2rem; max-width: 1150px;}
+h1, h2, h3, h4 {letter-spacing: -0.02em; font-weight: 500 !important;}
+[data-testid="stCaptionContainer"] p {color: var(--muted);}
+/* Tabs: light grey track, selected tab is a black pill */
+.stTabs [role="tablist"] {gap: 0.25rem; background: var(--card); padding: 0.3rem; border-radius: 999px; border: none;
+    width: fit-content; max-width: 100%; overflow-x: auto; margin-bottom: 0.6rem; box-shadow: none;}
+.stTabs [role="tablist"]::after, .stTabs [role="tablist"]::before,
+.stTabs [role="tablist"] > :not([role="tab"]) {display: none;}   /* the default underline */
+[data-testid="stTab"] {border-radius: 999px; padding: 0.5rem 1.2rem; height: auto; border: none !important;}
+[data-testid="stTab"]::after, [data-testid="stTab"]::before {display: none !important;}
+[data-testid="stTab"] > div:last-child:empty {display: none;}
+[data-testid="stTab"] p {color: var(--muted);}
+[data-testid="stTab"][aria-selected="true"] {background: #15151A;}
+[data-testid="stTab"][aria-selected="true"] p {color: #FFFFFF; font-weight: 500;}
+/* Cards: filled light grey, no outline (containers made with card()) */
+[class*="st-key-card-"] {background: var(--card); border: none !important; border-radius: 22px; padding: 1.3rem 1.4rem;}
+[data-testid="stMetric"] {background: var(--card); border-radius: 20px; padding: 1.1rem 1.3rem;}
+[data-testid="stMetricLabel"] p {color: var(--muted);}
+/* Hero card with violet-to-mint gradient */
+.st-key-hero {background: linear-gradient(120deg, #6E62C9 0%, #8C86C8 35%, #8FC7BE 75%, #A6E3D3 100%);
+    border-radius: 28px; padding: 1.7rem 2rem 1.2rem; margin: 0.4rem 0 1.2rem; gap: 0.2rem;}
+.st-key-hero .label {color: rgba(255,255,255,0.85); font-size: 1.15rem; margin: 0;}
+.st-key-hero .big {font-size: 3.2rem; font-weight: 600; margin: 0.1rem 0 0.3rem; color: #FFFFFF; letter-spacing: -0.03em;}
+.st-key-hero .chip {display: inline-block; background: rgba(255,255,255,0.22); color: #FFFFFF; border-radius: 999px;
+    padding: 0.2rem 0.8rem; font-size: 0.85rem; margin-right: 0.4rem;}
+.st-key-hero svg {display: block; width: 100%; height: 70px; margin: 0 0 1rem;}
+.st-key-hero .sub {color: rgba(255,255,255,0.8); font-size: 0.85rem; margin: 0.4rem 0 0;}
+/* The amount slider inside the hero card: white text and track */
+.st-key-hero [data-testid="stSlider"] {margin-top: 0.8rem;}
+.st-key-hero [data-testid="stSliderTickBar"] {display: none;}
+.st-key-hero [data-testid="stSlider"] [role="group"] > div > div:first-child {background: rgba(255,255,255,0.45) !important;}
+.st-key-hero [data-testid="stSlider"] p {color: #FFFFFF !important;}
+.st-key-hero [data-testid="stSlider"] label p {font-size: 0.85rem;}
+.st-key-hero [data-testid="stSlider"] div:has(> div > input[type="range"]) {background-color: #FFFFFF;
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.35);}
+/* Lists, allocation bars and tiles (prefixed iv- so they don't clash with Streamlit's own classes) */
+.iv-row {display: flex; align-items: center; gap: 0.9rem; padding: 0.55rem 0;}
+.iv-icon {width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 600; color: #FFFFFF; flex-shrink: 0;}
+.iv-name {flex: 1; line-height: 1.25;}
+.iv-name small {color: var(--muted);}
+.iv-up {color: var(--up);} .iv-down {color: var(--down);}
+.iv-bars {display: flex; align-items: flex-end; gap: 0.9rem; height: 240px; padding-top: 0.5rem;}
+.iv-bar {flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%;}
+.iv-fill {width: 100%; border-radius: 14px; background: linear-gradient(180deg, var(--mint) 0%, var(--violet) 100%);}
+.iv-pct {margin-bottom: 0.4rem;} .iv-tick {margin-top: 0.5rem; color: var(--muted);}
+.iv-tiles {display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem;}
+.iv-tile {background: var(--tile); border-radius: 18px; padding: 1rem 1.2rem;}
+.iv-total {font-size: 2.6rem; font-weight: 600; letter-spacing: -0.03em; margin: 0.2rem 0 0.6rem;}
+.iv-split {display: flex; gap: 4px; height: 18px; margin-bottom: 1rem;}
+.iv-split div {border-radius: 999px;}
+[data-testid="stNumberInput"] [data-baseweb="input"], [data-testid="stNumberInput"] input,
+[data-testid="stNumberInput"] button {background: var(--tile);}
+.iv-dot {display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 0.4rem;}
+.iv-tile small {color: var(--muted);} .iv-tile p {font-size: 1.6rem; margin: 0.2rem 0 0;}
+/* Overview ETF rows */
+.st-key-etf-rows, .st-key-etf-rows [data-testid="stVerticalBlock"] {gap: 0 !important;}
+.st-key-etf-rows [data-testid="stHorizontalBlock"] {border-bottom: 1px solid #E4E4EA; padding: 0.3rem 0;}
+.st-key-etf-rows [data-testid="stHorizontalBlock"] [data-testid="stElementContainer"] {margin: 0;}
+.st-key-etf-rows .iv-row {padding: 0;}
+.st-key-etf-rows .iv-icon {width: 30px; height: 30px; font-size: 0.6rem;}
+.st-key-etf-rows .iv-name {line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.st-key-etf-rows .iv-name small {font-size: 0.75rem;}
+.st-key-etf-rows [data-testid="stHorizontalBlock"]:last-child {border-bottom: none;}
+.iv-num {font-size: 1rem;}
+.iv-off {opacity: 0.4;}
+.iv-weight {display: flex; align-items: center; gap: 0.6rem;}
+.iv-wbar {flex: 1; height: 8px; border-radius: 999px; background: #E4E4EA; overflow: hidden;}
+.iv-wbar div {height: 100%; border-radius: 999px;}
+.iv-weight span {width: 2.6rem; text-align: right;}
+/* Who is it for: labels, lists and the fit check */
+.iv-label {font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0;}
+.iv-head {font-size: 1.35rem; font-weight: 500; margin: 0.15rem 0 0.4rem; line-height: 1.3;}
+.iv-list {list-style: none; padding: 0; margin: 0.4rem 0 0;}
+.iv-list li {position: relative; padding: 0.55rem 0 0.55rem 1.3rem; border-bottom: 1px solid #E4E4EA; margin: 0;}
+.iv-list li:last-child {border-bottom: none;}
+.iv-list li::before {content: ""; position: absolute; left: 0; top: 1.05rem; width: 8px; height: 8px; border-radius: 50%;}
+.iv-good li::before {background: var(--up);} .iv-bad li::before {background: var(--down);}
+.iv-verdict {border-radius: 20px; padding: 1.2rem 1.4rem; margin: 0.6rem 0 0.4rem;}
+.iv-summary {margin: 0 0 0.6rem; color: var(--muted);}
+.iv-yes-bg {background: rgba(30,158,99,0.10);} .iv-caution-bg {background: rgba(224,174,72,0.16);}
+.iv-no-bg {background: rgba(217,83,79,0.10);}
+.iv-check {display: flex; gap: 0.8rem; align-items: baseline; padding: 0.35rem 0;}
+.iv-tag {flex-shrink: 0; width: 7.5rem; text-align: center; font-size: 0.75rem; font-weight: 500; border-radius: 999px;
+    padding: 0.15rem 0.5rem; color: #FFFFFF;}
+.iv-yes {background: var(--up);} .iv-caution {background: #C98A12;} .iv-no {background: var(--down);}

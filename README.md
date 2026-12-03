@@ -96,7 +96,8 @@ http://localhost:8501.
 | `strategy.py` | All calculations, copied from the notebook |
 | `check_against_notebook.py` | Checks that the app reproduces the notebook's numbers |
 | `requirements.txt` | Python packages, with the versions we tested |
-| `.streamlit/config.toml` | The app's colours and font |
+| `style.css` | The app's custom look (summary card, tabs, cards); no calculations |
+| `.streamlit/config.toml` | The basic theme: main colours and font |
 
 ## Use of generative AI
 
