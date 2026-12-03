@@ -25,15 +25,16 @@ assumptions in the sidebar. Every tab updates:
 | Backtest period | Jan 2006 – Dec 2025 | any sub-period of 3+ years |
 
 At the top, a summary card shows what the amount you invest (default $1, also editable in the
-Holdings tab) grew to, the average yearly return and the difference from the benchmark. The results are split into tabs:
+Holdings tab) grew to, the average yearly return (as in Table 1 of the prospectus) and the difference from the benchmark. The four headline measures
+in Overview have a ⓘ tooltip that explains them. The results are split into tabs:
 
 | Tab | What it shows |
 |---|---|
 | Overview | The ETF list (asset class, average return, last year's return and current weight, with a switch to include each ETF); average return, volatility, Sharpe ratio and maximum drawdown against the benchmark; growth of the amount invested for the strategy and the benchmark (both starting at the same amount) |
-| Who is it for | The target client (private investors saving for long-term goals such as retirement, 10+ year horizon, moderate attitude to risk), what the backtest means for them, and who the portfolio suits and does not suit |
+| Who is it for | The target client (private investors saving for long-term goals such as retirement, 10+ year horizon, moderate attitude to risk), what the backtest means for them, and who the portfolio suits and does not suit, a fit check, and short answers to frequently asked questions |
 | Holdings | The latest allocation, weights over time, and how an amount you choose would be split across the ETFs; the role of each ETF |
 | Risk | Drawdowns (loss from the previous peak) and calendar-year returns |
-| Performance | All measures: annualised average return, CAGR, volatility, Sharpe ratio, maximum drawdown, worst month, alpha, beta (monthly, not annualised) and information ratio; turnover and transaction costs |
+| Performance | All measures, net of costs, for the strategy and the benchmark: annualised average return, CAGR, volatility, Sharpe ratio, maximum drawdown, worst month, alpha, beta (monthly, not annualised) and information ratio, each with an ⓘ that explains it; turnover and transaction costs |
 | Method | Data sources, the allocation rule, rebalancing and limitations |
 
 The client text is in the `CLIENT` block at the top of `app.py`, so it is easy to keep in line with

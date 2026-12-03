@@ -100,3 +100,17 @@ h1, h2, h3, h4 {letter-spacing: -0.02em; font-weight: 500 !important;}
 .iv-tag {flex-shrink: 0; width: 7.5rem; text-align: center; font-size: 0.75rem; font-weight: 500; border-radius: 999px;
     padding: 0.15rem 0.5rem; color: #FFFFFF;}
 .iv-yes {background: var(--up);} .iv-caution {background: #C98A12;} .iv-no {background: var(--down);}
+/* Performance table, with an (i) next to each measure that shows its definition on hover */
+.iv-table {width: 100%; border-collapse: collapse; font-size: 0.9rem; background: var(--tile); border-radius: 14px;}
+.iv-table th, .iv-table td {padding: 0.55rem 0.9rem; text-align: right; border-bottom: 1px solid #E4E4EA; border-left: none;
+    border-right: none; border-top: none;}
+.iv-table th {color: var(--muted); font-weight: 500;}
+.iv-table th:first-child, .iv-table td:first-child {text-align: left; color: var(--muted);}
+.iv-table tr:last-child td {border-bottom: none;}
+.iv-info {position: relative; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px;
+    margin-left: 0.4rem; border: 1px solid var(--muted); border-radius: 50%; font-size: 0.65rem; font-style: italic;
+    font-weight: 600; color: var(--muted); cursor: help; vertical-align: 1px;}
+.iv-tip {visibility: hidden; opacity: 0; position: absolute; left: 22px; top: 50%; transform: translateY(-50%); z-index: 10;
+    width: 280px; padding: 0.55rem 0.75rem; background: #15151A; color: #FFFFFF; border-radius: 10px; font-size: 0.8rem;
+    font-style: normal; font-weight: 400; line-height: 1.35; text-align: left; transition: opacity 0.15s;}
+.iv-info:hover .iv-tip, .iv-info:focus .iv-tip {visibility: visible; opacity: 1;}

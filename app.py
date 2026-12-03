@@ -155,6 +155,23 @@ CLIENT = {
                 'need the money soon',
                 'want to beat the 60/40 portfolio'],
 }
+# Plain-language definitions of the measures (formulas as in notebook section 7)
+MEASURES = {
+    'Avg. return (% p.a.)': 'Average monthly return × 12. Includes dividends and is net of transaction costs.',
+    'CAGR (% p.a.)': 'Compound annual growth rate: the constant yearly return that turns $1 into the final value.',
+    'Volatility (% p.a.)': 'How much returns swing around their average: standard deviation of monthly returns × √12. '
+                           'Lower means a smoother ride.',
+    'Sharpe ratio': 'Return above the risk-free rate (3-month T-bill) per unit of risk. Higher is better.',
+    'Max drawdown (%)': 'Largest fall from a previous peak to a later low: the worst loss an investor who bought at '
+                        'the top would have suffered.',
+    'Worst month (%)': 'Lowest single monthly return.',
+    'Alpha (% p.a.)': 'Return the portfolio earned beyond what its beta to the benchmark explains. Positive is good.',
+    'Beta (monthly)': 'How strongly the portfolio moves with the benchmark: 1 = one for one, below 1 = less. '
+                      'Measured on monthly excess returns, not annualised.',
+    'Information ratio': 'Average return above the benchmark divided by how much the two differ (tracking error). '
+                         'Positive means the portfolio beat the benchmark.',
+}
+
 ETF_ROLES = {   # same wording as Table 2 of the prospectus
     'SPY': ('US large-cap stocks (S&P 500)', 'Long-term growth'),
     'EFA': ('Developed-market stocks outside the US', 'International diversification'),
@@ -190,7 +207,7 @@ with st.container(key='hero'):              # gradient card, styled through its 
     with top:
         html(f'''<p class="label">Value of ${amount:,.0f} invested in Jan {years[0]}</p>
 <p class="big">{money(value * amount)}</p>
-<span class="chip">{t["Avg. return (% p.a.)"]:+.2f}% a year</span><span class="chip">{"−" if gap < 0 else "+"}{money(abs(gap) * amount)} vs {short}</span>
+<span class="chip" title="{MEASURES['Avg. return (% p.a.)']}">{t["Avg. return (% p.a.)"]:+.2f}% average return a year</span><span class="chip">{"−" if gap < 0 else "+"}{money(abs(gap) * amount)} vs {short}</span>
 {sparkline(growth.iloc[:, 0])}''')
     html(f'''<p class="sub">{f"Every $1 became ${value:.2f} · " if amount != 1 else ""}Net of costs, Jan {years[0]} – Dec {years[1]} · {len(tickers)} ETFs · {vol_months}-month volatility window · {cost_bp} bp costs</p>''')
 
@@ -203,13 +220,17 @@ tab_overview, tab_client, tab_holdings, tab_risk, tab_perf, tab_method = st.tabs
 with tab_overview:
     c1, c2, c3, c4 = st.columns(4)
     c1.metric('Avg. return (% p.a.)', f'{t["Avg. return (% p.a.)"]:.2f}%',
-              f'{t["Avg. return (% p.a.)"] - b["Avg. return (% p.a.)"]:+.2f} pp vs {bname}')
+              f'{t["Avg. return (% p.a.)"] - b["Avg. return (% p.a.)"]:+.2f} pp vs {bname}',
+              help=MEASURES['Avg. return (% p.a.)'])
     c2.metric('Volatility (% p.a.)', f'{t["Volatility (% p.a.)"]:.2f}%',
-              f'{t["Volatility (% p.a.)"] - b["Volatility (% p.a.)"]:+.2f} pp vs {bname}', delta_color='inverse')
+              f'{t["Volatility (% p.a.)"] - b["Volatility (% p.a.)"]:+.2f} pp vs {bname}', delta_color='inverse',
+              help=MEASURES['Volatility (% p.a.)'])
     c3.metric('Sharpe ratio', f'{t["Sharpe ratio"]:.2f}',
-              f'{t["Sharpe ratio"] - b["Sharpe ratio"]:+.2f} vs {bname}')
+              f'{t["Sharpe ratio"] - b["Sharpe ratio"]:+.2f} vs {bname}',
+              help=MEASURES['Sharpe ratio'])
     c4.metric('Max drawdown', f'{t["Max drawdown (%)"]:.2f}%',
-              f'{t["Max drawdown (%)"] - b["Max drawdown (%)"]:+.2f} pp vs {bname}', delta_color='inverse')
+              f'{t["Max drawdown (%)"] - b["Max drawdown (%)"]:+.2f} pp vs {bname}', delta_color='inverse',
+              help=MEASURES['Max drawdown (%)'])
 
     with card():
         head_col, toggle_col = st.columns([4, 1])
@@ -344,6 +365,32 @@ with tab_client:
         st.caption('A simple self-check for educational purposes, based on the 2006–2025 backtest. '
                    'It is not investment advice.')
 
+    # ---- Frequently asked questions (figures from the notebook-settings backtest, as in the prospectus) ----
+    base_wealth = (1 + base['strategy']['net']).cumprod()
+    trough_year = (base_wealth / base_wealth.cummax().clip(lower=1)).idxmin().year
+    cost_drag = 12 * (base['strategy']['gross'].mean() - base['strategy']['net'].mean()) * 100
+    with card():
+        st.markdown('#### Frequently asked questions')
+        faq = [
+            ('Can I lose money?',
+             f'Yes. Its largest fall from a peak was {bt("Max drawdown (%)"):.2f}%, in {trough_year}, and it lost '
+             f'{-base_year[2008]:.1%} in 2008. It suits money you can leave invested through bad years.'),
+            ('Why does it earn less than the 60/40?',
+             f'About {base["held"]["IEF"].mean():.0%} of the portfolio is in Treasury bonds, which earn less than stocks. '
+             'This lowers the return, but also the losses.'),
+            ('Why so much in bonds?',
+             'The rule gives calmer assets a bigger weight, and bonds are the calmest of the five ETFs.'),
+            ('How often does it trade, and what does it cost?',
+             f'Once a month. Trading costs reduced the return by only {cost_drag:.2f}% a year.'),
+            ('Do bonds always protect it?',
+             f'No. In 2022 stocks and bonds fell together, and the portfolio lost {-base_year[2022]:.1%}.'),
+            ('Will it do as well in the future?',
+             'Not necessarily. These are backtested results over a single 20-year period, and gold\'s strong run helped.'),
+        ]
+        for question, answer in faq:
+            with st.expander(question):
+                st.markdown(answer)
+
 
 # ---- Holdings: what the portfolio holds and its weights -------------------------------------
 with tab_holdings:
@@ -420,11 +467,16 @@ with tab_risk:
 with tab_perf:
     with card():
         st.markdown('#### Performance measures')
-        st.dataframe(table.astype(float).rename(columns={'Benchmark (net)': f'{bname} (net)'}).style.format('{:.2f}', na_rep='–'),
-                     width='stretch')
+        shown = table.drop(columns='Inverse-vol (gross)').astype(float).map(lambda v: '–' if pd.isna(v) else f'{v:.2f}')   # '–' where a measure does not apply
+        shown = shown.rename(columns={'Benchmark (net)': f'{bname} (net)'})
+        html('<table class="iv-table"><thead><tr><th></th>' + ''.join(f'<th>{col}</th>' for col in shown.columns)
+             + '</tr></thead><tbody>' + ''.join(
+                 f'<tr><td>{name}<span class="iv-info" tabindex="0">i<span class="iv-tip">{MEASURES[name]}</span></span></td>'
+                 + ''.join(f'<td>{v}</td>' for v in row) + '</tr>' for name, row in shown.iterrows())
+             + '</tbody></table>')
         st.caption('Monthly simple returns; means ×12 and volatilities ×√12. Risk-free rate = last month\'s '
                    '3-month T-bill rate (FRED TB3MS). Alpha, beta and the information ratio are measured '
-                   'against the selected benchmark (gross vs gross benchmark for the gross column). '
+                   'against the selected benchmark. All figures are net of transaction costs (see Turnover and costs). '
                    '**Beta is monthly and not annualised.**')
 
     with card():
