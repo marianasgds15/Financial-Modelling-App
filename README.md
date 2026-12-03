@@ -2,7 +2,8 @@
 
  Application for the **2270 Financial Modeling** group assignment (Moodle group:P ).
 
-- **Live app:** [STREAMLIT APP URL]
+- **Live app:** https://inverse-vol-portfolio.streamlit.app
+- **GitHub repository:** https://github.com/marianasgds15/Financial-Modelling-App
 - **Notebook:** InverseVol_Notebook.ipynb (submitted on Moodle with the prospectus)
 
 ## What the app does
@@ -23,12 +24,12 @@ assumptions in the sidebar. Every tab updates:
 | Benchmark | 60/40 (60% SPY, 40% IEF) | 60/40, equal weight, 100% SPY |
 | Backtest period | Jan 2006 – Dec 2025 | any sub-period of 3+ years |
 
-At the top, a summary card shows what $1 grew to, the average yearly return and the difference from the
-benchmark. The results are split into tabs:
+At the top, a summary card shows what the amount you invest (default $1, also editable in the
+Holdings tab) grew to, the average yearly return and the difference from the benchmark. The results are split into tabs:
 
 | Tab | What it shows |
 |---|---|
-| Overview | The ETF list (asset class, average return, last year's return and current weight, with a switch to include each ETF); average return, volatility, Sharpe ratio and maximum drawdown against the benchmark; growth of $1 for the strategy and the benchmark (both starting at 1) |
+| Overview | The ETF list (asset class, average return, last year's return and current weight, with a switch to include each ETF); average return, volatility, Sharpe ratio and maximum drawdown against the benchmark; growth of the amount invested for the strategy and the benchmark (both starting at the same amount) |
 | Who is it for | The target client (private investors saving for long-term goals such as retirement, 10+ year horizon, moderate attitude to risk), what the backtest means for them, and who the portfolio suits and does not suit |
 | Holdings | The latest allocation, weights over time, and how an amount you choose would be split across the ETFs; the role of each ETF |
 | Risk | Drawdowns (loss from the previous peak) and calendar-year returns |
@@ -74,8 +75,8 @@ The data are downloaded once when the app starts and then cached.
 The easiest way to see the app is the live link above. To run it on your own computer:
 
 ```bash
-git clone [GITHUB REPOSITORY URL]
-cd inverse-vol-portfolio
+git clone https://github.com/marianasgds15/Financial-Modelling-App.git
+cd Financial-Modelling-App
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt

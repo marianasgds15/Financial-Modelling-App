@@ -40,14 +40,22 @@ h1, h2, h3, h4 {{letter-spacing: -0.02em; font-weight: 500 !important;}}
 [data-testid="stMetric"] {{background: {CARD}; border-radius: 20px; padding: 1.1rem 1.3rem;}}
 [data-testid="stMetricLabel"] p {{color: {MUTED};}}
 /* Hero card with violet-to-mint gradient */
-.hero {{background: linear-gradient(120deg, #6E62C9 0%, #8C86C8 35%, #8FC7BE 75%, #A6E3D3 100%);
-    border-radius: 28px; padding: 1.7rem 2rem 1.2rem; margin: 0.4rem 0 1.2rem; position: relative; overflow: hidden;}}
-.hero .label {{color: rgba(255,255,255,0.85); font-size: 1.15rem; margin: 0;}}
-.hero .big {{font-size: 3.2rem; font-weight: 600; margin: 0.1rem 0 0.3rem; color: #FFFFFF; letter-spacing: -0.03em;}}
-.hero .chip {{display: inline-block; background: rgba(255,255,255,0.22); color: #FFFFFF; border-radius: 999px;
+.st-key-hero {{background: linear-gradient(120deg, #6E62C9 0%, #8C86C8 35%, #8FC7BE 75%, #A6E3D3 100%);
+    border-radius: 28px; padding: 1.7rem 2rem 1.2rem; margin: 0.4rem 0 1.2rem; gap: 0.2rem;}}
+.st-key-hero .label {{color: rgba(255,255,255,0.85); font-size: 1.15rem; margin: 0;}}
+.st-key-hero .big {{font-size: 3.2rem; font-weight: 600; margin: 0.1rem 0 0.3rem; color: #FFFFFF; letter-spacing: -0.03em;}}
+.st-key-hero .chip {{display: inline-block; background: rgba(255,255,255,0.22); color: #FFFFFF; border-radius: 999px;
     padding: 0.2rem 0.8rem; font-size: 0.85rem; margin-right: 0.4rem;}}
-.hero svg {{display: block; width: 100%; height: 70px; margin-top: 0.6rem;}}
-.hero .sub {{color: rgba(255,255,255,0.8); font-size: 0.85rem; margin: 0.4rem 0 0;}}
+.st-key-hero svg {{display: block; width: 100%; height: 70px; margin: 0 0 1rem;}}
+.st-key-hero .sub {{color: rgba(255,255,255,0.8); font-size: 0.85rem; margin: 0.4rem 0 0;}}
+/* The amount slider inside the hero card: white text and track */
+.st-key-hero [data-testid="stSlider"] {{margin-top: 0.8rem;}}
+.st-key-hero [data-testid="stSliderTickBar"] {{display: none;}}
+.st-key-hero [data-testid="stSlider"] [role="group"] > div > div:first-child {{background: rgba(255,255,255,0.45) !important;}}
+.st-key-hero [data-testid="stSlider"] p {{color: #FFFFFF !important;}}
+.st-key-hero [data-testid="stSlider"] label p {{font-size: 0.85rem;}}
+.st-key-hero [data-testid="stSlider"] div:has(> div > input[type="range"]) {{background-color: #FFFFFF;
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.35);}}
 /* Lists, allocation bars and tiles (prefixed iv- so they don't clash with Streamlit's own classes) */
 .iv-row {{display: flex; align-items: center; gap: 0.9rem; padding: 0.55rem 0;}}
 .iv-icon {{width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
@@ -163,6 +171,16 @@ def reset():
         st.session_state[key] = value
 
 
+# The amount invested can be typed in the header or in the Holdings tab; both boxes show the same value
+AMOUNT_MIN, AMOUNT_MAX = 1, 10_000    # same range for both boxes, so they stay in sync
+st.session_state.setdefault('amount_hero', 1)
+st.session_state.setdefault('amount', st.session_state['amount_hero'])
+
+
+def sync_amount(source, target):
+    st.session_state[target] = st.session_state[source]
+
+
 def keep_two(ticker):
     """Switching an ETF off is undone if fewer than two would be left."""
     if sum(st.session_state[f'include_{tk}'] for tk in s.TICKERS) < 2:
@@ -242,15 +260,20 @@ label = lambda col: col.replace('Benchmark', bname)
 st.title('Inverse-Volatility Portfolio')
 st.caption('A rules-based ETF portfolio for long-term investors with a moderate attitude to risk.')
 
-value, gap = growth.iloc[-1, 0], growth.iloc[-1, 0] - growth.iloc[-1, 1]     # vs the selected benchmark
+value, gap = growth.iloc[-1, 0], growth.iloc[-1, 0] - growth.iloc[-1, 1]     # per $1, vs the selected benchmark
 short = bname.lower().replace('spy', 'SPY')
-html(f'''<div class="hero">
-<p class="label">Value of $1 invested in Jan {years[0]}</p>
-<p class="big">${value:.2f}</p>
-<span class="chip">{t["Avg. return (% p.a.)"]:+.2f}% a year</span><span class="chip">{"−" if gap < 0 else "+"}${abs(gap):.2f} vs {short}</span>
-{sparkline(growth.iloc[:, 0])}
-<p class="sub">Net of costs, Jan {years[0]} – Dec {years[1]} · {len(tickers)} ETFs · {vol_months}-month volatility window · {cost_bp} bp costs</p>
-</div>''')
+with st.container(key='hero'):              # gradient card, styled through its key in the CSS above
+    top = st.container()                    # filled after the slider, so it uses the chosen amount
+    st.columns([1, 3])[0].slider('Amount invested', min_value=AMOUNT_MIN, max_value=AMOUNT_MAX, step=1, format='$%d',
+                                 key='amount_hero', on_change=sync_amount, args=('amount_hero', 'amount'))
+    amount = st.session_state['amount_hero']
+    money = lambda v: f'${v:,.0f}' if amount >= 1_000 else f'${v:,.2f}'
+    with top:
+        html(f'''<p class="label">Value of ${amount:,.0f} invested in Jan {years[0]}</p>
+<p class="big">{money(value * amount)}</p>
+<span class="chip">{t["Avg. return (% p.a.)"]:+.2f}% a year</span><span class="chip">{"−" if gap < 0 else "+"}{money(abs(gap) * amount)} vs {short}</span>
+{sparkline(growth.iloc[:, 0])}''')
+    html(f'''<p class="sub">{f"Every $1 became ${value:.2f} · " if amount != 1 else ""}Net of costs, Jan {years[0]} – Dec {years[1]} · {len(tickers)} ETFs · {vol_months}-month volatility window · {cost_bp} bp costs</p>''')
 
 
 tab_overview, tab_client, tab_holdings, tab_risk, tab_perf, tab_method = st.tabs(
@@ -271,15 +294,15 @@ with tab_overview:
 
     with card():
         head_col, toggle_col = st.columns([4, 1])
-        head_col.markdown('#### Growth of $1 (net of transaction costs)')
+        head_col.markdown(f'#### Growth of ${amount:,.0f} (net of transaction costs)')
         log_scale = toggle_col.toggle('Log scale', value=False)
         fig = go.Figure()
         for i, (col, (color, dash)) in enumerate(zip(growth.columns, LINES)):
             area = dict(fill='tozeroy', fillgradient=dict(
                 type='vertical', colorscale=[[0, 'rgba(47,181,148,0)'], [1, 'rgba(123,111,224,0.25)']])) if i == 0 else {}
-            fig.add_trace(go.Scatter(x=x, y=growth[col], name=label(col), line=dict(color=color, dash=dash, width=2.5),
-                                     hovertemplate='%{x|%b %Y}: $%{y:.2f}', **area))
-        style(fig, 420, yaxis_title='Value of $1', yaxis_type='log' if log_scale else 'linear',
+            fig.add_trace(go.Scatter(x=x, y=growth[col] * amount, name=label(col), line=dict(color=color, dash=dash, width=2.5),
+                                     hovertemplate='%{x|%b %Y}: $%{y:,.2f}', **area))
+        style(fig, 420, yaxis_title=f'Value of ${amount:,.0f}', yaxis_type='log' if log_scale else 'linear',
               hovermode='x unified')
         st.plotly_chart(fig, width='stretch')
 
@@ -429,13 +452,14 @@ with tab_holdings:
         head_col.markdown('#### Allocation breakdown')
         head_col.caption(f'How your money would be split with the portfolio\'s weights for '
                          f'{held.index[-1].strftime("%b %Y")}.')
-        amount = amount_col.number_input('Amount to invest ($)', min_value=100, max_value=10_000_000,
-                                         value=10_000, step=1_000, key='amount')
-        html(f'<div class="iv-total">${amount:,.0f}</div><div class="iv-split">' + ''.join(
+        amount = amount_col.number_input('Amount to invest ($)', min_value=AMOUNT_MIN, max_value=AMOUNT_MAX,
+                                         step=100, key='amount', on_change=sync_amount,
+                                         args=('amount', 'amount_hero'))
+        html(f'<div class="iv-total">{money(amount)}</div><div class="iv-split">' + ''.join(
             f'<div style="width:{w:.2%};background:{ETF_COLORS[tk]}" title="{tk}: {w:.1%}"></div>'
             for tk, w in latest.items()) + '</div><div class="iv-tiles">' + ''.join(
             f'<div class="iv-tile"><small><span class="iv-dot" style="background:{ETF_COLORS[tk]}"></span>'
-            f'{tk}</small><p>${w * amount:,.0f}</p><small>{w:.1%} · {s.ASSET_NAMES[tk]}</small></div>'
+            f'{tk}</small><p>{money(w * amount)}</p><small>{w:.1%} · {s.ASSET_NAMES[tk]}</small></div>'
             for tk, w in latest.items()) + '</div>')
 
 
