@@ -4,7 +4,7 @@
 
 - **Live app:** https://inverse-vol-portfolio.streamlit.app
 - **GitHub repository:** https://github.com/marianasgds15/Financial-Modelling-App
-- **Notebook:** InverseVol_Notebook.ipynb (submitted on Moodle with the prospectus)
+- **Notebook:** InverseVol_Notebook.ipynb 
 
 ## What the app does
 
