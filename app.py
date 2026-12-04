@@ -496,15 +496,23 @@ with tab_method:
     with card():
         st.markdown(f'''
 - **Data:** daily prices from Yahoo Finance (`yfinance`, `auto_adjust=True`, so returns include dividends),
-  {s.DATA_START} to 31 Dec 2025; 3-month T-bill rate from FRED (TB3MS).
+  1 Dec 2004 to 31 Dec 2025; 3-month T-bill rate from FRED (TB3MS).
 - **Rule:** at the end of each month, each ETF's volatility is the standard deviation of its daily returns
   over the last `window` = months × 21 trading days; weights ∝ 1 / volatility, summing to 100%. The weights
   are held during the next month (no look-ahead). Long-only, no leverage.
 - **Rebalancing:** monthly, back to the target weights; cost = {cost_bp} bp × turnover.
 - **Same code as the notebook:** the functions in `strategy.py` are copied from the notebook, and
   `check_against_notebook.py` confirms that the default settings reproduce its results.
-- **Limitations:** a backtest is not a forecast; Yahoo Finance revises adjusted prices, so the last decimal
-  can change; the ETFs were chosen with hindsight (survivorship bias); inverse volatility ignores correlations.
+- **Limitations** (prospectus Sections 6 and 7):
+    - A backtest is not a forecast: twenty years are a single path of history.
+    - Inverse volatility ignores correlations, so stocks and real estate carry most of the risk.
+    - Treasuries do not always cushion falls in stocks: in 2022 both fell together.
+    - Part of the result relies on gold, which was chosen with hindsight; all five ETFs still exist today
+      (mild survivorship bias).
+    - Trades are assumed at the same closing price that gives the signal (slightly optimistic), and taxes
+      are not modelled.
+    - European retail investors would need equivalent UCITS ETFs and would bear EUR/USD currency risk.
+    - Yahoo Finance revises adjusted prices, so the last decimal of a few figures can change.
 ''')
 
 st.caption('2270 Financial Modeling · Group assignment · For educational purposes only, not investment advice.')

@@ -1,6 +1,6 @@
 # Inverse-Volatility Multi-Asset Portfolio: Streamlit app
 
- Application for the **2270 Financial Modeling** group assignment (Moodle group:P ).
+Application for the **2270 Financial Modeling** group assignment (Group P).
 
 - **Live app:** https://inverse-vol-portfolio.streamlit.app
 - **GitHub repository:** https://github.com/marianasgds15/Financial-Modelling-App
