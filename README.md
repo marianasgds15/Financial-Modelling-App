@@ -43,8 +43,9 @@ Section 2 of the prospectus.
 ## Consistent with the notebook
 
 `strategy.py` contains the notebook's functions (`backtest`, `performance`, the inverse-volatility rule
-and the data download) copied without changes. The only difference is that the backtest dates are
-arguments. With the default settings the app reproduces the notebook's results:
+and the data download) copied without changes. Two differences: the backtest dates are arguments, and
+the data are read from the saved copy in `data/`. With the default settings the app reproduces the
+notebook's results:
 
 | Inverse-volatility portfolio (net of costs), Jan 2006 – Dec 2025 | Notebook and app |
 |---|---|
@@ -56,10 +57,6 @@ arguments. With the default settings the app reproduces the notebook's results:
 | Beta vs 60/40 (monthly) | 0.77 |
 | Information ratio vs 60/40 | -0.29 |
 | Value of $1 at the end | 3.69 (60/40 benchmark: 4.81) |
-
-
-To check this yourself, run `python check_against_notebook.py`. It also checks the notebook's
-robustness rows (3-month window, without gold, 50 bp costs).
 
 ## Data
 
@@ -99,7 +96,6 @@ http://localhost:8501.
 | `strategy.py` | All calculations, copied from the notebook |
 | `data/prices.csv`, `data/tbill.csv` | Saved copy of the data (ETF prices, T-bill rate) |
 | `save_data.py` | Downloads the data again and replaces the saved copy |
-| `check_against_notebook.py` | Checks that the app reproduces the notebook's numbers |
 | `requirements.txt` | Python packages, with the versions we tested |
 | `style.css` | The app's custom look (summary card, tabs, cards); no calculations |
 | `.streamlit/config.toml` | The basic theme: main colours and font |

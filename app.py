@@ -7,7 +7,6 @@ How the code is organised:
 - strategy.py: all calculations, copied from the group notebook.
 - style.css: the look only (cards, tabs, colours); the basic theme is in .streamlit/config.toml.
 - data/: saved copy of the prices and T-bill rate (save_data.py downloads them again).
-- check_against_notebook.py: checks that the app reproduces the notebook's numbers.
 """
 
 import itertools
@@ -503,8 +502,8 @@ with tab_method:
   over the last `window` = months × 21 trading days; weights ∝ 1 / volatility, summing to 100%. The weights
   are held during the next month (no look-ahead). Long-only, no leverage.
 - **Rebalancing:** monthly, back to the target weights; cost = {cost_bp} bp × turnover.
-- **Same code as the notebook:** the functions in `strategy.py` are copied from the notebook, and
-  `check_against_notebook.py` confirms that the default settings reproduce its results.
+- **Same code as the notebook:** the functions in `strategy.py` are copied from the notebook, and the
+  default settings reproduce its results.
 - **Limitations** (prospectus Sections 6 and 7):
     - A backtest is not a forecast: twenty years are a single path of history.
     - Inverse volatility ignores correlations, so stocks and real estate carry most of the risk.

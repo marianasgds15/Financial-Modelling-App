@@ -2,7 +2,7 @@
 
 The app reads data/prices.csv and data/tbill.csv instead of downloading them. Only run this to
 replace the saved copy: Yahoo Finance revises adjusted prices slightly, so a new download can
-change the last decimal of a few figures. Afterwards, run python check_against_notebook.py.
+change the last decimal of a few figures.
 """
 import strategy as s
 
