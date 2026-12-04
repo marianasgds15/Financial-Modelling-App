@@ -43,9 +43,8 @@ Section 2 of the prospectus.
 ## Consistent with the notebook
 
 `strategy.py` contains the notebook's functions (`backtest`, `performance`, the inverse-volatility rule
-and the data download) copied without changes. Two differences: the backtest dates are arguments, and
-the data are read from the saved copy in `data/`. With the default settings the app reproduces the
-notebook's results:
+and the data download) copied without changes. The only difference is that the backtest dates are
+arguments. With the default settings the app reproduces the notebook's results:
 
 | Inverse-volatility portfolio (net of costs), Jan 2006 – Dec 2025 | Notebook and app |
 |---|---|
@@ -63,12 +62,9 @@ notebook's results:
 - ETF prices: Yahoo Finance via `yfinance`, daily, `auto_adjust=True` (dividends and splits included), 1 Dec 2004 – 31 Dec 2025.
 - Risk-free rate: 3-month Treasury bill, FRED series TB3MS (last month's rate, converted to a monthly rate).
 
-The app does not download the data: it reads a saved copy in the `data/` folder (`prices.csv` and
-`tbill.csv`), the same data as in the prospectus. This keeps every number exactly as in the prospectus and
-lets the app run even when Yahoo Finance is unavailable. Yahoo Finance revises adjusted prices slightly
-over time, so a new download can change the last decimal of a few figures (for example, the 60/40
-volatility is 9.225…, which can round to 9.22 or 9.23). `python save_data.py` downloads the data again
-and replaces the saved copy.
+As in the notebook, the data are downloaded through these APIs (no data files): once when the app
+starts, then cached. Yahoo Finance revises adjusted prices slightly over time, so the last decimal of a
+few figures can differ between downloads.
 
 ## Run it locally
 
@@ -94,8 +90,6 @@ http://localhost:8501.
 |---|---|
 | `app.py` | Streamlit interface (sidebar assumptions, charts, tables) |
 | `strategy.py` | All calculations, copied from the notebook |
-| `data/prices.csv`, `data/tbill.csv` | Saved copy of the data (ETF prices, T-bill rate) |
-| `save_data.py` | Downloads the data again and replaces the saved copy |
 | `requirements.txt` | Python packages, with the versions we tested |
 | `style.css` | The app's custom look (summary card, tabs, cards); no calculations |
 | `.streamlit/config.toml` | The basic theme: main colours and font |

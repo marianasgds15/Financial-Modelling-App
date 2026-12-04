@@ -6,7 +6,6 @@ How the code is organised:
 - app.py (this file): the page: sidebar assumptions, summary card, tabs, charts and tables.
 - strategy.py: all calculations, copied from the group notebook.
 - style.css: the look only (cards, tabs, colours); the basic theme is in .streamlit/config.toml.
-- data/: saved copy of the prices and T-bill rate (save_data.py downloads them again).
 """
 
 import itertools
@@ -67,16 +66,16 @@ DEFAULTS = {**{f'include_{tk}': True for tk in s.TICKERS}, 'vol_months': s.VOL_M
             'benchmark': '60/40 (60% SPY, 40% IEF)', 'years': (2006, 2025), 'show_spy': True}
 
 
-# ---- Data (saved copy in data/, read once, then cached) ----------------------------------------------------
-@st.cache_data(show_spinner='Loading the prices and the T-bill rate...')
+# ---- Data (downloaded through APIs once, then cached, as in the notebook) --------------------
+@st.cache_data(show_spinner='Downloading prices from Yahoo Finance and the T-bill rate from FRED...')
 def get_data():
     return s.load_prices(), s.load_risk_free()
 
 
 try:
     prices, rf = get_data()
-except Exception as e:   # only if the data/ files are missing and Yahoo Finance or FRED cannot be reached
-    st.error(f'Could not load the data ({e}). Please wait a minute and reload the page.')
+except Exception as e:   # Yahoo Finance sometimes rate-limits cloud servers
+    st.error(f'Could not download the data ({e}). Please wait a minute and reload the page.')
     st.stop()
 
 
@@ -496,8 +495,8 @@ with tab_method:
     with card():
         st.markdown(f'''
 - **Data:** daily prices from Yahoo Finance (`yfinance`, `auto_adjust=True`, so returns include dividends),
-  1 Dec 2004 to 31 Dec 2025; 3-month T-bill rate from FRED (TB3MS). The app reads a saved copy of these
-  data (`data/` folder), the same data as in the prospectus, so its numbers do not change between visits.
+  1 Dec 2004 to 31 Dec 2025; 3-month T-bill rate from FRED (TB3MS). Both are downloaded through
+  APIs when the app starts, as in the notebook.
 - **Rule:** at the end of each month, each ETF's volatility is the standard deviation of its daily returns
   over the last `window` = months × 21 trading days; weights ∝ 1 / volatility, summing to 100%. The weights
   are held during the next month (no look-ahead). Long-only, no leverage.
