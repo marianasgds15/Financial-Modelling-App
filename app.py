@@ -373,8 +373,8 @@ with tab_client:
         st.markdown('#### Frequently asked questions')
         faq = [
             ('Can I lose money?',
-             f'Yes. Its largest fall from a peak was {bt("Max drawdown (%)"):.2f}%, in {trough_year}, and it lost '
-             f'{-base_year[2008]:.1%} in 2008. It suits money you can leave invested through bad years.'),
+             f'Yes. Past gains do not guarantee future ones, and the portfolio has lost money before: its largest fall '
+             f'from a peak was {bt("Max drawdown (%)"):.2f}%, in {trough_year}, and it lost {-base_year[2008]:.1%} in 2008.'),
             ('Why does it earn less than the 60/40?',
              f'About {base["held"]["IEF"].mean():.0%} of the portfolio is in Treasury bonds, which earn less than stocks. '
              'This lowers the return, but also the losses.'),
@@ -384,8 +384,6 @@ with tab_client:
              f'Once a month. Trading costs reduced the return by only {cost_drag:.2f}% a year.'),
             ('Do bonds always protect it?',
              f'No. In 2022 stocks and bonds fell together, and the portfolio lost {-base_year[2022]:.1%}.'),
-            ('Will it do as well in the future?',
-             'Not necessarily. These are backtested results over a single 20-year period, and gold\'s strong run helped.'),
         ]
         for question, answer in faq:
             with st.expander(question):
