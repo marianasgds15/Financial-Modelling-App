@@ -1,4 +1,7 @@
-"""Checks that the app's calculations reproduce the notebook's saved results (run: python check_against_notebook.py)."""
+"""Checks that the app's calculations reproduce the notebook's saved results (run: python check_against_notebook.py).
+
+Uses the saved data in data/, the same data the app reads.
+"""
 import pandas as pd
 import strategy as s
 
@@ -21,5 +24,6 @@ expected = {'Avg. return (% p.a.)': 6.90, 'Volatility (% p.a.)': 8.35, 'Sharpe r
 got = base['table']['Inverse-vol (net)']
 for k, v in expected.items():
     assert abs(got[k] - v) < 0.015, f'{k}: app {got[k]:.3f} vs notebook {v}'
+assert round(base['table'].loc['Volatility (% p.a.)', 'Benchmark (net)'], 2) == 9.23   # 60/40, Table 1 of the prospectus
 assert abs(growth['strat'].iloc[-1] - 3.69) < 0.015 and abs(growth['bench'].iloc[-1] - 4.81) < 0.015
 print('\nAll checks passed: the app reproduces the notebook.')

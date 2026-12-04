@@ -1,13 +1,15 @@
 """Calculations of the inverse-volatility strategy.
 
 Every function here is copied from the group notebook (InverseVol_Notebook.ipynb) so that the
-app and the notebook give the same numbers. The only change: the backtest start and end are
-passed as arguments instead of being global variables, so the user can change them in the app.
+app and the notebook give the same numbers. Two changes: the backtest start and end are passed as
+arguments instead of being global variables, so the user can change them in the app, and the data
+are read from the saved copy in data/ (see save_data.py) instead of being downloaded every time.
 """
 
 import io
 import ssl
 import urllib.request
+from pathlib import Path
 
 import certifi
 import numpy as np
@@ -33,8 +35,21 @@ COST = 0.0010                # 10 basis points per unit of turnover
 
 
 # ---- Data (notebook section 2) --------------------------------------------------------------
-def load_prices(tickers=TICKERS, start=DATA_START, end=DATA_END):
-    """Daily adjusted closing prices from Yahoo Finance (total returns, as in the notebook)."""
+# Saved copy of the data used in the prospectus. Yahoo Finance revises adjusted prices slightly
+# over time, so a new download can change the last decimal of a few figures; the saved copy keeps
+# the app's numbers exactly as in the prospectus and lets it run without Yahoo Finance.
+DATA_DIR = Path(__file__).parent / 'data'
+PRICES_FILE = DATA_DIR / 'prices.csv'     # daily adjusted closing prices, 1 Dec 2004 – 31 Dec 2025
+TBILL_FILE = DATA_DIR / 'tbill.csv'       # FRED TB3MS, monthly, % per year
+
+
+def load_prices(tickers=TICKERS, start=DATA_START, end=DATA_END, download=False):
+    """Daily adjusted closing prices from Yahoo Finance (total returns, as in the notebook).
+
+    Read from data/prices.csv unless download=True (or the file is missing).
+    """
+    if not download and PRICES_FILE.exists():
+        return pd.read_csv(PRICES_FILE, index_col=0, parse_dates=True)[list(tickers)]
     data = yf.download(tickers, start=start, end=end, interval='1d',
                        auto_adjust=True, progress=False)
     prices = data['Close'][list(tickers)]
@@ -43,15 +58,26 @@ def load_prices(tickers=TICKERS, start=DATA_START, end=DATA_END):
     return prices
 
 
-def load_risk_free():
-    """3-month T-bill rate (FRED TB3MS), monthly decimal, using last month's rate."""
+def download_tbill():
+    """The TB3MS series as FRED publishes it (monthly, % per year)."""
     url = ('https://fred.stlouisfed.org/graph/fredgraph.csv?id=TB3MS'
            '&cosd=2004-12-01&coed=2025-12-01')
     # Use certifi's certificates so the HTTPS download works on any computer (the python.org
     # installer on macOS ships without certificates, which makes pd.read_csv(url) fail).
     context = ssl.create_default_context(cafile=certifi.where())
     with urllib.request.urlopen(url, context=context, timeout=30) as response:
-        tbill = pd.read_csv(io.BytesIO(response.read()), index_col=0, parse_dates=True)
+        return pd.read_csv(io.BytesIO(response.read()), index_col=0, parse_dates=True)
+
+
+def load_risk_free(download=False):
+    """3-month T-bill rate (FRED TB3MS), monthly decimal, using last month's rate.
+
+    Read from data/tbill.csv unless download=True (or the file is missing).
+    """
+    if not download and TBILL_FILE.exists():
+        tbill = pd.read_csv(TBILL_FILE, index_col=0, parse_dates=True)
+    else:
+        tbill = download_tbill()
     tbill.index = tbill.index.to_period('M')
     rf = tbill['TB3MS'] / 100 / 12
     return rf.shift(1)
