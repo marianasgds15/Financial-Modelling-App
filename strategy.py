@@ -1,8 +1,9 @@
 """Calculations of the inverse-volatility strategy.
 
-Every function here is copied from the group notebook (InverseVol_Notebook.ipynb) so that the
-app and the notebook give the same numbers. The only change: the backtest start and end are
-passed as arguments instead of being global variables, so the user can change them in the app.
+The code here comes from the group notebook, with the same formulas, so that the app and the
+notebook give the same numbers. Two technical changes: the backtest start and end are passed as
+arguments instead of being global variables, so the user can change them in the app, and the FRED
+file is downloaded with explicit security certificates (same data).
 """
 
 import io
