@@ -35,7 +35,7 @@ in Overview have a ⓘ tooltip that explains them. The results are split into ta
 | Holdings | The latest allocation, weights over time, and how an amount you choose would be split across the ETFs; the role of each ETF |
 | Risk | Drawdowns (loss from the previous peak) and calendar-year returns |
 | Performance | All measures, net of costs, for the strategy and the benchmark: annualised average return, CAGR, volatility, Sharpe ratio, maximum drawdown, worst month, alpha, beta (monthly, not annualised) and information ratio, each with an ⓘ that explains it; turnover and transaction costs |
-| Method | Data sources, the allocation rule, rebalancing and limitations |
+| Method | Data sources, the allocation rule and rebalancing |
 
 The client text is in the `CLIENT` block at the top of `app.py`, so it is easy to keep in line with
 Section 2 of the prospectus.

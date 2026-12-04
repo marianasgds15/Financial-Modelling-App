@@ -503,16 +503,6 @@ with tab_method:
 - **Rebalancing:** monthly, back to the target weights; cost = {cost_bp} bp × turnover.
 - **Same code as the notebook:** the functions in `strategy.py` are copied from the notebook, and the
   default settings reproduce its results.
-- **Limitations** (prospectus Sections 6 and 7):
-    - A backtest is not a forecast: twenty years are a single path of history.
-    - Inverse volatility ignores correlations, so stocks and real estate carry most of the risk.
-    - Treasuries do not always cushion falls in stocks: in 2022 both fell together.
-    - Part of the result relies on gold, which was chosen with hindsight; all five ETFs still exist today
-      (mild survivorship bias).
-    - Trades are assumed at the same closing price that gives the signal (slightly optimistic), and taxes
-      are not modelled.
-    - European retail investors would need equivalent UCITS ETFs and would bear EUR/USD currency risk.
-    - Yahoo Finance revises adjusted prices, so a new download can change the last decimal of a few figures.
 ''')
 
 st.caption('2270 Financial Modeling · Group assignment · For educational purposes only, not investment advice.')
